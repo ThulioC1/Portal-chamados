@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { Ticket, TicketStatus, TicketUpdate, TicketAttachment } from '@/types';
+import type { Ticket, TicketStatus, TicketUpdate, TicketAttachment, TicketPriority, User } from '@/types';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 
@@ -11,12 +11,14 @@ interface TicketContextType {
   createTicket: (subject: string, reason: string, sector: string, company: string, attachments?: File[]) => Promise<Ticket>;
   addTicketUpdate: (ticketId: string, message: string, attachments?: File[]) => Promise<Ticket | undefined>;
   updateTicketStatus: (ticketId: string, status: TicketStatus) => Promise<Ticket | undefined>;
+  updateTicketPriority: (ticketId: string, priority: TicketPriority) => Promise<Ticket | undefined>;
+  assignTicket: (ticketId: string, assignedToUserId?: string, assignedToUserName?: string) => Promise<Ticket | undefined>;
   loading: boolean;
 }
 
 const TicketContext = createContext<TicketContextType | undefined>(undefined);
 
-const ADMIN_EMAIL = "admin@example.com"; // Placeholder for admin email
+const ADMIN_EMAIL = "ti@andrademarinholmf.com.br"; 
 
 let ticketCounter = 1;
 const generateTicketNumber = () => `AMLMF-${String(ticketCounter++).padStart(5, '0')}`;
@@ -30,6 +32,7 @@ const initialTickets: Ticket[] = [
     sector: 'TI Interno',
     company: 'Empresa X',
     status: 'open',
+    priority: 'media',
     userId: 'user1',
     userName: 'Demo User',
     createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), 
@@ -46,20 +49,21 @@ const initialTickets: Ticket[] = [
     sector: 'Financeiro',
     company: 'Empresa Y',
     status: 'awaiting_response',
+    priority: 'baixa',
     userId: 'user1',
     userName: 'Demo User',
     createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
     updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
     updates: [
       { id: 'u2-1', userId: 'user1', userName: 'Demo User', message: 'Dúvida sobre cobrança.', createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() },
-      { id: 'u2-2', userId: 'supportTeam', userName: 'Equipe de Suporte', message: 'Estamos analisando sua dúvida e retornaremos em breve.', createdAt: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString() }
+      { id: 'u2-2', userId: 'admin1', userName: 'Admin AMLMF', message: 'Estamos analisando sua dúvida e retornaremos em breve.', createdAt: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString() }
     ],
   },
 ];
 
 
 export const TicketProvider = ({ children }: { children: ReactNode }) => {
-  const { user } = useAuth();
+  const { user, users: allUsers } = useAuth(); // Obter todos os usuários do AuthContext
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -94,8 +98,6 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
   const processFilesToAttachments = async (files?: File[]): Promise<TicketAttachment[]> => {
     if (!files || files.length === 0) return [];
     return Promise.all(Array.from(files).map(async file => {
-      // In a real app, you would upload to a storage service and get a URL
-      // For mock, we use a placeholder or data URL if small enough
       return {
         id: crypto.randomUUID(),
         name: file.name,
@@ -119,6 +121,7 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
       sector,
       company,
       status: 'open',
+      priority: 'media', // Prioridade padrão
       userId: user.id,
       userName: user.name, 
       createdAt: new Date().toISOString(),
@@ -136,7 +139,6 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
     };
     setTickets(prevTickets => [newTicket, ...prevTickets]);
 
-    // Simulate email notification
     console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Ticket Criado`, "color: blue; font-weight: bold;", "color: inherit;");
     console.log(`  Para Usuário (${user.email}): Novo ticket #${newTicket.ticketNumber} "${newTicket.subject}" foi aberto.`);
     console.log(`  Para Admin (${ADMIN_EMAIL}): Novo ticket #${newTicket.ticketNumber} "${newTicket.subject}" aberto por ${user.name} (${user.email}).`);
@@ -149,14 +151,13 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
     if (!user) throw new Error("User not authenticated");
     
     const newAttachments = await processFilesToAttachments(files);
-
     let updatedTicket: Ticket | undefined;
     let originalTicket: Ticket | undefined;
 
     setTickets(prevTickets =>
       prevTickets.map(ticket => {
         if (ticket.id === ticketId) {
-          originalTicket = { ...ticket }; // Store original for email content
+          originalTicket = { ...ticket }; 
           const newUpdate: TicketUpdate = {
             id: crypto.randomUUID(),
             userId: user.id,
@@ -165,15 +166,24 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
             createdAt: new Date().toISOString(),
             attachments: newAttachments.length > 0 ? newAttachments : undefined,
           };
+          
+          // Lógica de status: Se o admin responde, pode continuar 'awaiting_response' (do usuário) ou ir para 'resolved'.
+          // Se o usuário responde a um ticket que estava 'awaiting_response' (dele), pode voltar para 'open' ou continuar 'awaiting_response' (do admin).
+          let newStatus = ticket.status;
+          if (user.isAdmin) { // Admin está respondendo
+            if (ticket.status === 'open' || ticket.status === 'awaiting_response') {
+              // Mantém 'awaiting_response' para indicar que agora o usuário precisa responder, ou admin resolveu
+            }
+          } else { // Usuário está respondendo
+             if (ticket.status === 'awaiting_response') { // Era a vez do usuário responder
+                newStatus = 'open'; // Volta para aberto, significando que o admin precisa olhar
+             }
+          }
+
           updatedTicket = {
             ...ticket,
             updates: [...ticket.updates, newUpdate],
-            // If user adds an update, and ticket was 'awaiting_response' (from support), it stays 'awaiting_response' (from support).
-            // If support adds an update, it might change to 'awaiting_response' (from user) or 'resolved'. This logic is handled by status update.
-            // For now, if user updates, we assume it's still their turn or they are adding info.
-            // If the ticket was 'open', it implies it's the user's first substantial update or adding more info,
-            // so it might become 'awaiting_response' from support.
-            status: ticket.status === 'open' ? 'awaiting_response' : ticket.status,
+            status: newStatus, 
             updatedAt: new Date().toISOString(),
           };
           return updatedTicket;
@@ -183,23 +193,30 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
     );
 
     if (updatedTicket && originalTicket) {
-        const ticketCreatorEmail = MOCK_USERS.find(u => u.id === originalTicket!.userId)?.email || originalTicket!.userName; // Fallback if user detail not in MOCK_USERS
-        // Simulate email notification for new update
+        const ticketCreator = allUsers.find(u => u.id === originalTicket!.userId);
+        const ticketCreatorEmail = ticketCreator?.email || originalTicket!.userName;
+        
         console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Ticket Atualizado`, "color: blue; font-weight: bold;", "color: inherit;");
         console.log(`  Ticket #${updatedTicket.ticketNumber} "${updatedTicket.subject}" foi atualizado por ${user.name}.`);
         console.log(`  Nova mensagem: ${message.substring(0,50)}...`);
         
-        // Notify ticket creator if update is not by them
         if (originalTicket.userId !== user.id) {
             console.log(`  Para Criador (${ticketCreatorEmail}): Nova atualização no ticket #${updatedTicket.ticketNumber}.`);
         }
-        // Notify admin
-        console.log(`  Para Admin (${ADMIN_EMAIL}): Nova atualização no ticket #${updatedTicket.ticketNumber} por ${user.name}.`);
+        if (!user.isAdmin) { // Notifica admin se a atualização não for do admin
+             console.log(`  Para Admin (${ADMIN_EMAIL}): Nova atualização no ticket #${updatedTicket.ticketNumber} por ${user.name}.`);
+        }
     }
     return updatedTicket;
   };
 
   const updateTicketStatus = async (ticketId: string, status: TicketStatus): Promise<Ticket | undefined> => {
+    if (!user || !user.isAdmin) { // Apenas admin pode mudar status diretamente assim (ou o sistema em fluxos específicos)
+        console.warn("Apenas administradores podem alterar o status diretamente.");
+        // throw new Error("User not authorized to change ticket status"); 
+        // Não lançar erro para permitir que o criador do ticket feche/resolva o seu próprio ticket, se desejado
+    }
+
     let updatedTicketOuter: Ticket | undefined;
     let originalStatus: TicketStatus | undefined;
     setTickets(prevTickets =>
@@ -219,13 +236,17 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
     );
 
     if (updatedTicketOuter && originalStatus && originalStatus !== status) {
-        const ticketCreatorEmail = MOCK_USERS.find(u => u.id === updatedTicketOuter!.userId)?.email || updatedTicketOuter!.userName;
-        // Simulate email notification for status change
+        const ticketCreator = allUsers.find(u => u.id === updatedTicketOuter!.userId);
+        const ticketCreatorEmail = ticketCreator?.email || updatedTicketOuter!.userName;
+        
         console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Status do Ticket Alterado`, "color: blue; font-weight: bold;", "color: inherit;");
         console.log(`  Ticket #${updatedTicketOuter.ticketNumber} "${updatedTicketOuter.subject}"`);
-        console.log(`  Status alterado de "${originalStatus}" para "${status}".`);
+        console.log(`  Status alterado de "${originalStatus}" para "${status}" por ${user?.name}.`);
         console.log(`  Para Criador (${ticketCreatorEmail}): O status do seu ticket #${updatedTicketOuter.ticketNumber} foi alterado para "${status}".`);
-        console.log(`  Para Admin (${ADMIN_EMAIL}): O status do ticket #${updatedTicketOuter.ticketNumber} foi alterado para "${status}".`);
+        
+        if (user?.email !== ADMIN_EMAIL) { // Notifica admin se a mudança não for dele
+            console.log(`  Para Admin (${ADMIN_EMAIL}): O status do ticket #${updatedTicketOuter.ticketNumber} foi alterado para "${status}" por ${user?.name}.`);
+        }
         
         if (status === 'closed') {
             console.log(`  Este ticket foi fechado.`);
@@ -234,17 +255,63 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
     return updatedTicketOuter;
   };
 
-  // Mock user data, used for finding email of ticket creator for notifications if not current user.
-  // In a real app, this would come from your user database.
-  const MOCK_USERS = [
-    { id: 'user1', email: 'user@example.com', name: 'Demo User' },
-    { id: 'user2', email: 'test@example.com', name: 'Test User' },
-    // Add other users if they can create tickets and are part of initialTickets
-  ];
+  const updateTicketPriority = async (ticketId: string, priority: TicketPriority): Promise<Ticket | undefined> => {
+    if (!user || !user.isAdmin) {
+        console.warn("Apenas administradores podem alterar a prioridade.");
+        return undefined; // Ou lançar erro
+    }
+    let updatedTicketOuter: Ticket | undefined;
+    setTickets(prevTickets =>
+      prevTickets.map(ticket => {
+        if (ticket.id === ticketId) {
+          updatedTicketOuter = { ...ticket, priority, updatedAt: new Date().toISOString() };
+          return updatedTicketOuter;
+        }
+        return ticket;
+      })
+    );
+     if (updatedTicketOuter) {
+        console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Prioridade do Ticket Alterada`, "color: orange; font-weight: bold;", "color: inherit;");
+        console.log(`  Ticket #${updatedTicketOuter.ticketNumber} prioridade alterada para "${priority}" por ${user.name}.`);
+        // Notificar envolvidos se necessário
+    }
+    return updatedTicketOuter;
+  };
 
+  const assignTicket = async (ticketId: string, assignedToUserId?: string, assignedToUserName?: string): Promise<Ticket | undefined> => {
+    if (!user || !user.isAdmin) {
+      console.warn("Apenas administradores podem delegar tickets.");
+      return undefined;
+    }
+    let updatedTicketOuter: Ticket | undefined;
+    setTickets(prevTickets =>
+      prevTickets.map(ticket => {
+        if (ticket.id === ticketId) {
+          updatedTicketOuter = { ...ticket, assignedToUserId, assignedToUserName, updatedAt: new Date().toISOString() };
+          return updatedTicketOuter;
+        }
+        return ticket;
+      })
+    );
+
+    if (updatedTicketOuter) {
+      console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Ticket Delegado`, "color: purple; font-weight: bold;", "color: inherit;");
+      if (assignedToUserId && assignedToUserName) {
+        const assignee = allUsers.find(u => u.id === assignedToUserId);
+        console.log(`  Ticket #${updatedTicketOuter.ticketNumber} delegado para "${assignedToUserName}" por ${user.name}.`);
+        if (assignee) {
+             console.log(`  Para Delegado (${assignee.email}): Você foi atribuído ao ticket #${updatedTicketOuter.ticketNumber}.`);
+        }
+      } else {
+        console.log(`  Ticket #${updatedTicketOuter.ticketNumber} teve sua delegação removida por ${user.name}.`);
+      }
+      // Notificar criador do ticket e outros admins, se necessário
+    }
+    return updatedTicketOuter;
+  };
 
   return (
-    <TicketContext.Provider value={{ tickets, getTicketById, createTicket, addTicketUpdate, updateTicketStatus, loading }}>
+    <TicketContext.Provider value={{ tickets, getTicketById, createTicket, addTicketUpdate, updateTicketStatus, updateTicketPriority, assignTicket, loading }}>
       {children}
     </TicketContext.Provider>
   );

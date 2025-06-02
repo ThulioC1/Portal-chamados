@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
-import { LogOut, User as UserIcon } from "lucide-react";
+import { LogOut, User as UserIcon, LayoutDashboard } from "lucide-react"; // Adicionado LayoutDashboard
 import Link from "next/link";
 
 export function UserNav() {
@@ -24,6 +24,7 @@ export function UserNav() {
   }
 
   const getInitials = (name: string) => {
+    if (!name) return "?";
     const names = name.split(' ');
     let initials = names[0].substring(0, 1).toUpperCase();
     if (names.length > 1) {
@@ -50,6 +51,7 @@ export function UserNav() {
             <p className="text-xs leading-none text-muted-foreground">
               {user.email}
             </p>
+            {user.isAdmin && <p className="text-xs leading-none text-primary font-semibold">Administrador</p>}
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -60,7 +62,14 @@ export function UserNav() {
               <span>Painel</span>
             </Link>
           </DropdownMenuItem>
-          {/* Add more items like Profile, Settings if needed */}
+          {user.isAdmin && (
+            <DropdownMenuItem asChild>
+              <Link href="/admin/dashboard">
+                <LayoutDashboard className="mr-2 h-4 w-4" />
+                <span>Painel Admin</span>
+              </Link>
+            </DropdownMenuItem>
+          )}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={logout}>
