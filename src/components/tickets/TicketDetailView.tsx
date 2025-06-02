@@ -59,7 +59,7 @@ const AttachmentItem = ({ attachment }: { attachment: TicketAttachment }) => (
     </Link>
     <span className="text-xs text-muted-foreground">({(attachment.size / 1024).toFixed(1)} KB)</span>
     <Button variant="ghost" size="icon" asChild>
-      <Link href={attachment.url} target="_blank" download={attachment.name}>
+      <Link href={attachment.url} download={attachment.name}>
         <Download className="h-4 w-4" />
       </Link>
     </Button>
@@ -193,7 +193,7 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
                 <CardTitle className="text-2xl font-headline break-words">{ticket.subject}</CardTitle>
                 <CardDescription>Ticket #{ticket.ticketNumber}</CardDescription>
               </div>
-              <div className="flex flex-row items-center gap-2 sm:flex-col sm:items-end sm:gap-2 flex-shrink-0">
+              <div className="flex flex-row items-center gap-2 sm:flex-col sm:items-end sm:gap-2 flex-shrink-0 mt-2 sm:mt-0">
                 <PriorityBadge priority={ticket.priority} />
                 <StatusBadge status={ticket.status} className="transition-all duration-300" />
               </div>
@@ -311,7 +311,7 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="unassigned">Ninguém (Não delegado)</SelectItem>
-                        {allUsers.filter(u => u.id !== ticket.userId).map(u => ( 
+                        {allUsers.filter(u => u.id !== ticket.userId && !u.isSuspended).map(u => ( 
                           <SelectItem key={u.id} value={u.id}>{u.name} ({u.email})</SelectItem>
                         ))}
                       </SelectContent>
@@ -327,3 +327,4 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
     </div>
   );
 };
+
