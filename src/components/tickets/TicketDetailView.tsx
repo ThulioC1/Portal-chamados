@@ -188,14 +188,16 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
       <div className="md:col-span-2 space-y-6">
         <Card className="shadow-lg">
           <CardHeader>
-            <div className="flex justify-between items-start gap-2">
-              <CardTitle className="text-2xl font-headline">{ticket.subject}</CardTitle>
-              <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-start">
+              <div className="flex-grow">
+                <CardTitle className="text-2xl font-headline break-words">{ticket.subject}</CardTitle>
+                <CardDescription>Ticket #{ticket.ticketNumber}</CardDescription>
+              </div>
+              <div className="flex flex-row items-center gap-2 sm:flex-col sm:items-end sm:gap-2 flex-shrink-0">
                 <PriorityBadge priority={ticket.priority} />
                 <StatusBadge status={ticket.status} className="transition-all duration-300" />
               </div>
             </div>
-            <CardDescription>Ticket #{ticket.ticketNumber}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm text-muted-foreground mb-4">
@@ -249,7 +251,7 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
           </CardContent>
         </Card>
         
-        {(isAdmin || isUserTicketCreator) && ( // Admin pode gerenciar qualquer ticket, usuário criador pode gerenciar o seu
+        {(isAdmin || isUserTicketCreator) && ( 
           <Card className="shadow-lg">
             <CardHeader>
               <CardTitle className="text-xl font-headline">Gerenciar Ticket</CardTitle>
@@ -309,7 +311,7 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="unassigned">Ninguém (Não delegado)</SelectItem>
-                        {allUsers.filter(u => u.id !== ticket.userId).map(u => ( // Não pode delegar para o criador do ticket
+                        {allUsers.filter(u => u.id !== ticket.userId).map(u => ( 
                           <SelectItem key={u.id} value={u.id}>{u.name} ({u.email})</SelectItem>
                         ))}
                       </SelectContent>
