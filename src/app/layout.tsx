@@ -6,8 +6,8 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { TicketProvider } from '@/contexts/TicketContext';
 
 export const metadata: Metadata = {
-  title: 'Central de Ajuda Callisto',
-  description: 'Aplicação da Central de Ajuda Callisto',
+  title: 'Central de Ajuda AMLMF',
+  description: 'Aplicação da Central de Ajuda AMLMF',
 };
 
 export default function RootLayout({

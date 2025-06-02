@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     // Simulate checking for an existing session
-    const storedUser = localStorage.getItem('callistoUser');
+    const storedUser = localStorage.getItem('amlmfUser'); // Alterado nome da chave localStorage
     if (storedUser) {
       setUser(JSON.parse(storedUser));
     }
@@ -43,13 +43,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       foundUser = { id: `temp-${Date.now()}`, email, name: email.split('@')[0] };
     }
     setUser(foundUser);
-    localStorage.setItem('callistoUser', JSON.stringify(foundUser));
+    localStorage.setItem('amlmfUser', JSON.stringify(foundUser)); // Alterado nome da chave localStorage
     router.push('/dashboard');
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem('callistoUser');
+    localStorage.removeItem('amlmfUser'); // Alterado nome da chave localStorage
     router.push('/login');
   };
 

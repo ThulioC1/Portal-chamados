@@ -17,7 +17,7 @@ interface TicketContextType {
 const TicketContext = createContext<TicketContextType | undefined>(undefined);
 
 let ticketCounter = 1;
-const generateTicketNumber = () => `CH-${String(ticketCounter++).padStart(5, '0')}`;
+const generateTicketNumber = () => `AMLMF-${String(ticketCounter++).padStart(5, '0')}`; // Alterado prefixo
 
 const initialTickets: Ticket[] = [
   {
@@ -27,7 +27,7 @@ const initialTickets: Ticket[] = [
     description: 'Não consigo fazer login no portal do cliente com minhas credenciais. Diz "Nome de usuário ou senha inválidos".',
     status: 'open',
     userId: 'user1',
-    userName: 'Demo User', // Keep mock user names in English for clarity of mock data
+    userName: 'Demo User',
     createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), 
     updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     updates: [
@@ -58,25 +58,25 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedTickets = localStorage.getItem('callistoTickets');
+    const storedTickets = localStorage.getItem('amlmfHelpdeskTickets'); // Alterado nome da chave localStorage
     if (storedTickets) {
       const parsedTickets = JSON.parse(storedTickets);
       setTickets(parsedTickets);
       const maxNum = parsedTickets.reduce((max: number, t: Ticket) => {
-        const num = parseInt(t.ticketNumber.replace('CH-', ''), 10);
+        const num = parseInt(t.ticketNumber.replace('AMLMF-', ''), 10); // Alterado prefixo
         return num > max ? num : max;
       }, 0);
       ticketCounter = maxNum + 1;
     } else {
       setTickets(initialTickets); 
-      localStorage.setItem('callistoTickets', JSON.stringify(initialTickets));
+      localStorage.setItem('amlmfHelpdeskTickets', JSON.stringify(initialTickets)); // Alterado nome da chave localStorage
     }
     setLoading(false);
   }, []);
   
   useEffect(() => {
     if (tickets.length > 0 || !loading) { 
-      localStorage.setItem('callistoTickets', JSON.stringify(tickets));
+      localStorage.setItem('amlmfHelpdeskTickets', JSON.stringify(tickets)); // Alterado nome da chave localStorage
     }
   }, [tickets, loading]);
 
@@ -125,7 +125,7 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
       ],
     };
     setTickets(prevTickets => [newTicket, ...prevTickets]);
-    console.log(`E-mail de simulação enviado para o ticket ${newTicket.ticketNumber}`);
+    console.log(`E-mail de simulação enviado para o ticket ${newTicket.ticketNumber} da Central de Ajuda AMLMF`);
     return newTicket;
   };
 
