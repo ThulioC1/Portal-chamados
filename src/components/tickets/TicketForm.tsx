@@ -127,7 +127,7 @@ export const TicketForm = () => {
             <FormItem>
               <FormLabel>Anexos (opcional, máx. 5 arquivos, 5MB cada)</FormLabel>
               <FormControl>
-                <>
+                <div>
                   <Input
                     type="file"
                     multiple
@@ -146,7 +146,7 @@ export const TicketForm = () => {
                     <Paperclip className="mr-2 h-4 w-4" /> 
                     {attachedFiles.length >= 5 ? "Máximo de 5 arquivos anexados" : "Adicionar anexos..."}
                   </Button>
-                </>
+                </div>
               </FormControl>
               {attachedFiles.length > 0 && (
                 <div className="mt-2 space-y-2">
