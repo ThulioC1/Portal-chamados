@@ -25,7 +25,10 @@ export default function DashboardPage() {
     return tickets
       .filter(ticket => ticket.userId === user.id)
       .filter(ticket => 
-        (ticket.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+        (ticket.subject.toLowerCase().includes(searchTerm.toLowerCase()) || 
+         ticket.reason.toLowerCase().includes(searchTerm.toLowerCase()) ||
+         ticket.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
+         ticket.sector.toLowerCase().includes(searchTerm.toLowerCase()) ||
          ticket.ticketNumber.toLowerCase().includes(searchTerm.toLowerCase())) &&
         (statusFilter === 'all' || ticket.status === statusFilter)
       )
@@ -36,13 +39,13 @@ export default function DashboardPage() {
   if (ticketsLoading) {
     return (
       <div>
-        <PageHeader title="Meus Tickets" actions={
+        <PageHeader title="Meus Chamados" actions={
           <Button asChild disabled>
-            <Link href="/tickets/new"><PlusCircle className="mr-2 h-4 w-4" /> Novo Ticket</Link>
+            <Link href="/tickets/new"><PlusCircle className="mr-2 h-4 w-4" /> Novo Chamado</Link>
           </Button>
         } />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {[1,2,3].map(i => <Skeleton key={i} className="h-48 w-full" />)}
+          {[1,2,3].map(i => <Skeleton key={i} className="h-60 w-full" />)}
         </div>
       </div>
     );
@@ -51,12 +54,12 @@ export default function DashboardPage() {
   return (
     <div>
       <PageHeader
-        title="Meus Tickets"
-        description={`Bem-vindo(a) de volta, ${user?.name}! Visualize e gerencie seus tickets de suporte.`}
+        title="Meus Chamados"
+        description={`Bem-vindo(a) de volta, ${user?.name}! Visualize e gerencie seus chamados de suporte.`}
         actions={
           <Button asChild>
             <Link href="/tickets/new">
-              <PlusCircle className="mr-2 h-4 w-4" /> Novo Ticket
+              <PlusCircle className="mr-2 h-4 w-4" /> Novo Chamado
             </Link>
           </Button>
         }
@@ -66,7 +69,7 @@ export default function DashboardPage() {
         <div className="relative flex-grow">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
-            placeholder="Pesquisar por título ou número do ticket..."
+            placeholder="Pesquisar por assunto, motivo, empresa, setor ou número do chamado..."
             className="pl-10"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -95,14 +98,14 @@ export default function DashboardPage() {
       ) : (
         <div className="text-center py-10">
           <Search className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-lg font-medium">Nenhum ticket encontrado</h3>
+          <h3 className="mt-2 text-lg font-medium">Nenhum chamado encontrado</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {searchTerm || statusFilter !== 'all' ? 'Tente ajustar sua pesquisa ou filtro.' : 'Comece criando um novo ticket.'}
+            {searchTerm || statusFilter !== 'all' ? 'Tente ajustar sua pesquisa ou filtro.' : 'Comece abrindo um novo chamado.'}
           </p>
           {!(searchTerm || statusFilter !== 'all') && (
             <Button asChild className="mt-6">
               <Link href="/tickets/new">
-                <PlusCircle className="mr-2 h-4 w-4" /> Criar Novo Ticket
+                <PlusCircle className="mr-2 h-4 w-4" /> Abrir Novo Chamado
               </Link>
             </Button>
           )}
@@ -111,3 +114,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

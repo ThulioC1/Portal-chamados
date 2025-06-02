@@ -28,11 +28,13 @@ export type TicketStatus = 'open' | 'awaiting_response' | 'resolved' | 'closed';
 export interface Ticket {
   id: string;
   ticketNumber: string;
-  title: string;
-  description: string;
+  subject: string; // Renamed from title
+  reason: string; // Renamed from description
+  sector: string;
+  company: string;
   status: TicketStatus;
   userId: string;
-  userName: string;
+  userName: string; // Name of the user who created the ticket (pre-filled)
   createdAt: string; // ISO date string
   updatedAt: string; // ISO date string
   updates: TicketUpdate[];

@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { TicketUpdateForm } from './TicketUpdateForm';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { CalendarDays, Download, Paperclip, UserCircle } from 'lucide-react';
+import { CalendarDays, Download, Paperclip, UserCircle, Building, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
@@ -126,20 +126,32 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
         <Card className="shadow-lg">
           <CardHeader>
             <div className="flex justify-between items-start">
-              <CardTitle className="text-2xl font-headline">{ticket.title}</CardTitle>
+              <CardTitle className="text-2xl font-headline">{ticket.subject}</CardTitle>
               <StatusBadge status={ticket.status} className="transition-all duration-300" />
             </div>
             <CardDescription>Ticket #{ticket.ticketNumber}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
-              <UserCircle className="h-4 w-4" />
-              <span>Aberto por: {ticket.userName} {isUserTicketCreator ? '(Você)' : ''}</span>
-              <Separator orientation="vertical" className="h-4" />
-              <CalendarDays className="h-4 w-4" />
-              <span>{format(parseISO(ticket.createdAt), "d MMM yyyy 'às' HH:mm", { locale: ptBR })}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm text-muted-foreground mb-4">
+                <div className="flex items-center gap-2">
+                    <UserCircle className="h-4 w-4" />
+                    <span>Aberto por: {ticket.userName} {isUserTicketCreator ? '(Você)' : ''}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4" />
+                    <span>{format(parseISO(ticket.createdAt), "d MMM yyyy 'às' HH:mm", { locale: ptBR })}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Building className="h-4 w-4" />
+                    <span>Empresa: {ticket.company}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Briefcase className="h-4 w-4" />
+                    <span>Setor: {ticket.sector}</span>
+                </div>
             </div>
-            <p className="text-base whitespace-pre-wrap">{ticket.description}</p>
+            <h3 className="text-md font-semibold mb-1 mt-4 text-foreground">Motivo do Chamado:</h3>
+            <p className="text-base whitespace-pre-wrap">{ticket.reason}</p>
           </CardContent>
         </Card>
 

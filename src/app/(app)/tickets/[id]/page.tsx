@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useTickets } from '@/contexts/TicketContext';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import { notFound, useParams } from 'next/navigation'; // useParams to get ID
+import { notFound, useParams } from 'next/navigation'; 
 
 export default function TicketDetailPage() {
   const params = useParams();
@@ -20,20 +20,20 @@ export default function TicketDetailPage() {
   if (loading) {
     return (
       <div>
-        <PageHeader title="Carregando Ticket..." />
+        <PageHeader title="Carregando Chamado..." />
         <Skeleton className="h-screen w-full" />
       </div>
     );
   }
 
   if (!ticket) {
-    notFound(); // Or redirect to a "ticket not found" page
+    notFound(); 
   }
   
   return (
     <div>
       <PageHeader
-        title={`Detalhes do Ticket`}
+        title={`Detalhes do Chamado`}
         actions={
           <Button variant="outline" asChild>
             <Link href="/dashboard">
