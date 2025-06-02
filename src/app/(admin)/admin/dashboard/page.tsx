@@ -20,22 +20,19 @@ export default function AdminDashboardPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all');
   const [priorityFilter, setPriorityFilter] = useState<TicketPriority | 'all'>('all');
-  // Em um sistema real, você poderia ter um filtro para usuários delegados
-  // const [assignedToFilter, setAssignedToFilter] = useState<string | 'all'>('all');
 
   const filteredTickets = useMemo(() => {
     return tickets
-      .filter(ticket => 
-        (ticket.subject.toLowerCase().includes(searchTerm.toLowerCase()) || 
-         ticket.reason.toLowerCase().includes(searchTerm.toLowerCase()) ||
-         ticket.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-         ticket.sector.toLowerCase().includes(searchTerm.toLowerCase()) ||
-         ticket.userName.toLowerCase().includes(searchTerm.toLowerCase()) || // Pesquisar por nome do criador
-         (ticket.assignedToUserName && ticket.assignedToUserName.toLowerCase().includes(searchTerm.toLowerCase())) || // Pesquisar por nome do delegado
-         ticket.ticketNumber.toLowerCase().includes(searchTerm.toLowerCase())) &&
+      .filter(ticket =>
+        ((ticket.subject || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+         (ticket.reason || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+         (ticket.company || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+         (ticket.sector || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+         (ticket.userName || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
+         (ticket.assignedToUserName && ticket.assignedToUserName.toLowerCase().includes(searchTerm.toLowerCase())) || 
+         (ticket.ticketNumber || '').toLowerCase().includes(searchTerm.toLowerCase())) &&
         (statusFilter === 'all' || ticket.status === statusFilter) &&
         (priorityFilter === 'all' || ticket.priority === priorityFilter)
-        // && (assignedToFilter === 'all' || ticket.assignedToUserId === assignedToFilter)
       )
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [tickets, searchTerm, statusFilter, priorityFilter]);
@@ -73,7 +70,7 @@ export default function AdminDashboardPage() {
       <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="relative lg:col-span-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input 
+          <Input
             placeholder="Pesquisar em todos os campos..."
             className="pl-10"
             value={searchTerm}
@@ -104,7 +101,6 @@ export default function AdminDashboardPage() {
             <SelectItem value="urgente">Urgente</SelectItem>
           </SelectContent>
         </Select>
-        {/* Filtro de usuário delegado pode ser adicionado aqui se necessário */}
       </div>
 
       {filteredTickets.length > 0 ? (

@@ -24,13 +24,13 @@ export default function DashboardPage() {
   const userTickets = useMemo(() => {
     if (!user) return [];
     return tickets
-      .filter(ticket => ticket.userId === user.id || (ticket.assignedToUserId === user.id && user.isAdmin)) // Admin vê tickets delegados a ele aqui também
-      .filter(ticket => 
-        (ticket.subject.toLowerCase().includes(searchTerm.toLowerCase()) || 
-         ticket.reason.toLowerCase().includes(searchTerm.toLowerCase()) ||
-         ticket.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-         ticket.sector.toLowerCase().includes(searchTerm.toLowerCase()) ||
-         ticket.ticketNumber.toLowerCase().includes(searchTerm.toLowerCase())) &&
+      .filter(ticket => ticket.userId === user.id || (ticket.assignedToUserId === user.id && user.isAdmin)) 
+      .filter(ticket =>
+        ((ticket.subject || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+         (ticket.reason || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+         (ticket.company || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+         (ticket.sector || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+         (ticket.ticketNumber || '').toLowerCase().includes(searchTerm.toLowerCase())) &&
         (statusFilter === 'all' || ticket.status === statusFilter) &&
         (priorityFilter === 'all' || ticket.priority === priorityFilter)
       )
@@ -70,7 +70,7 @@ export default function DashboardPage() {
       <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="relative lg:col-span-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input 
+          <Input
             placeholder="Pesquisar por assunto, motivo, etc..."
             className="pl-10"
             value={searchTerm}
