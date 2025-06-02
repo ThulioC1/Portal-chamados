@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { Ticket, TicketUpdate, TicketAttachment } from '@/types';
+import type { Ticket, TicketUpdate, TicketAttachment, TicketStatus } from '@/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -9,19 +9,26 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/StatusBadge';
 import { TicketUpdateForm } from './TicketUpdateForm';
 import { format, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { CalendarDays, Download, Paperclip, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useTickets, TicketProvider } from '@/contexts/TicketContext'; // Ensure TicketProvider wraps this if used standalone in storybook etc.
-import type { TicketStatus } from '@/types';
+import { useTickets } from '@/contexts/TicketContext';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 
 interface TicketDetailViewProps {
   initialTicket: Ticket;
 }
+
+const statusDisplayNamesPt: Record<TicketStatus, string> = {
+  open: "aberto",
+  awaiting_response: "aguardando resposta",
+  resolved: "resolvido",
+  closed: "fechado",
+};
 
 const AttachmentItem = ({ attachment }: { attachment: TicketAttachment }) => (
   <div className="mt-2 p-2 border rounded-md flex items-center gap-2 bg-secondary/50 text-sm">
@@ -61,10 +68,10 @@ const TicketUpdateItem = ({ update, isUserTicketCreator }: { update: TicketUpdat
       <div className={`max-w-[75%] p-3 rounded-lg ${isCurrentUserPost ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
         <div className="flex items-center justify-between mb-1">
             <p className={`text-xs font-semibold ${isCurrentUserPost ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
-            {update.userName} {isCurrentUserPost ? '(You)' : ''}
+            {update.userName} {isCurrentUserPost ? '(Você)' : ''}
             </p>
             <p className={`text-xs ${isCurrentUserPost ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
-            {format(parseISO(update.createdAt), "MMM d, yyyy 'at' h:mm a")}
+            {format(parseISO(update.createdAt), "d MMM yyyy 'às' HH:mm", { locale: ptBR })}
             </p>
         </div>
         <p className="text-sm whitespace-pre-wrap">{update.message}</p>
@@ -90,7 +97,6 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
   const { toast } = useToast();
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  // Use ticket from context to reflect live updates
   const ticket = getTicketById(initialTicket.id) || initialTicket;
 
   const isUserTicketCreator = user?.id === ticket.userId;
@@ -101,13 +107,13 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
     try {
       await updateTicketStatus(ticket.id, newStatus);
       toast({
-        title: "Status Updated",
-        description: `Ticket status changed to ${newStatus.replace('_', ' ').toLowerCase()}.`,
+        title: "Status Atualizado",
+        description: `Status do ticket alterado para ${statusDisplayNamesPt[newStatus]}.`,
       });
     } catch (error) {
       toast({
-        title: "Error",
-        description: "Failed to update status. Please try again.",
+        title: "Erro",
+        description: "Falha ao atualizar status. Por favor, tente novamente.",
         variant: "destructive",
       });
     }
@@ -128,10 +134,10 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
           <CardContent>
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
               <UserCircle className="h-4 w-4" />
-              <span>Opened by: {ticket.userName} {isUserTicketCreator ? '(You)' : ''}</span>
+              <span>Aberto por: {ticket.userName} {isUserTicketCreator ? '(Você)' : ''}</span>
               <Separator orientation="vertical" className="h-4" />
               <CalendarDays className="h-4 w-4" />
-              <span>{format(parseISO(ticket.createdAt), "MMM d, yyyy 'at' h:mm a")}</span>
+              <span>{format(parseISO(ticket.createdAt), "d MMM yyyy 'às' HH:mm", { locale: ptBR })}</span>
             </div>
             <p className="text-base whitespace-pre-wrap">{ticket.description}</p>
           </CardContent>
@@ -139,7 +145,7 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
 
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="text-xl font-headline">Ticket History</CardTitle>
+            <CardTitle className="text-xl font-headline">Histórico do Ticket</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             {ticket.updates.map(update => (
@@ -152,38 +158,36 @@ export const TicketDetailView = ({ initialTicket }: TicketDetailViewProps) => {
       <div className="md:col-span-1 space-y-6">
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="text-xl font-headline">Add Update</CardTitle>
+            <CardTitle className="text-xl font-headline">Adicionar Atualização</CardTitle>
           </CardHeader>
           <CardContent>
             <TicketUpdateForm ticket={ticket} />
           </CardContent>
         </Card>
         
-        {/* For a real app, status updates might be restricted to agents/admins */}
-        {/* For demo, allowing user to change status */}
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="text-xl font-headline">Manage Ticket</CardTitle>
+            <CardTitle className="text-xl font-headline">Gerenciar Ticket</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              <p className="text-sm font-medium">Change Status:</p>
+              <p className="text-sm font-medium">Alterar Status:</p>
               <Select 
                 value={ticket.status} 
                 onValueChange={(value: TicketStatus) => handleStatusChange(value)}
                 disabled={isUpdatingStatus}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select status" />
+                  <SelectValue placeholder="Selecione o status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="open">Open</SelectItem>
-                  <SelectItem value="awaiting_response">Awaiting Response</SelectItem>
-                  <SelectItem value="resolved">Resolved</SelectItem>
-                  <SelectItem value="closed">Closed</SelectItem>
+                  <SelectItem value="open">Aberto</SelectItem>
+                  <SelectItem value="awaiting_response">Aguardando Resposta</SelectItem>
+                  <SelectItem value="resolved">Resolvido</SelectItem>
+                  <SelectItem value="closed">Fechado</SelectItem>
                 </SelectContent>
               </Select>
-              {isUpdatingStatus && <p className="text-xs text-muted-foreground">Updating status...</p>}
+              {isUpdatingStatus && <p className="text-xs text-muted-foreground">Atualizando status...</p>}
             </div>
           </CardContent>
         </Card>

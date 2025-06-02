@@ -10,10 +10,10 @@ interface StatusBadgeProps {
 
 export const StatusBadge = ({ status, className }: StatusBadgeProps) => {
   const statusConfig: Record<TicketStatus, { label: string; className: string }> = {
-    open: { label: 'Open', className: 'bg-blue-500 hover:bg-blue-600' },
-    awaiting_response: { label: 'Awaiting Response', className: 'bg-yellow-500 hover:bg-yellow-600' },
-    resolved: { label: 'Resolved', className: 'bg-green-500 hover:bg-green-600' },
-    closed: { label: 'Closed', className: 'bg-gray-500 hover:bg-gray-600' },
+    open: { label: 'Aberto', className: 'bg-blue-500 hover:bg-blue-600' },
+    awaiting_response: { label: 'Aguardando Resposta', className: 'bg-yellow-500 hover:bg-yellow-600' },
+    resolved: { label: 'Resolvido', className: 'bg-green-500 hover:bg-green-600' },
+    closed: { label: 'Fechado', className: 'bg-gray-500 hover:bg-gray-600' },
   };
 
   const config = statusConfig[status];

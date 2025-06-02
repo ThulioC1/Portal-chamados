@@ -6,8 +6,8 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { TicketProvider } from '@/contexts/TicketContext';
 
 export const metadata: Metadata = {
-  title: 'Callisto Helpdesk',
-  description: 'Callisto Helpdesk Application',
+  title: 'Central de Ajuda Callisto',
+  description: 'Aplicação da Central de Ajuda Callisto',
 };
 
 export default function RootLayout({
@@ -16,7 +16,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

@@ -7,8 +7,8 @@ export default function NewTicketPage() {
   return (
     <div>
       <PageHeader
-        title="Create New Support Ticket"
-        description="Please provide as much detail as possible so we can assist you effectively."
+        title="Criar Novo Ticket de Suporte"
+        description="Forneça o máximo de detalhes possível para que possamos ajudá-lo(a) de forma eficaz."
       />
       <Card className="shadow-lg">
         <CardContent className="p-6">

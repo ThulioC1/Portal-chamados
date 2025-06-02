@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowRight, CalendarDays, MessageSquare } from 'lucide-react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { format, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface TicketListItemProps {
   ticket: Ticket;
@@ -33,15 +34,15 @@ export const TicketListItem = ({ ticket }: TicketListItemProps) => {
       <CardFooter className="flex justify-between items-center text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
             <CalendarDays className="h-3.5 w-3.5" />
-            <span>Opened: {format(parseISO(ticket.createdAt), "MMM d, yyyy")}</span>
+            <span>Aberto em: {format(parseISO(ticket.createdAt), "d MMM yyyy", { locale: ptBR })}</span>
         </div>
         <div className="flex items-center gap-2">
             <MessageSquare className="h-3.5 w-3.5" />
-            <span>{ticket.updates.length} update{ticket.updates.length === 1 ? '' : 's'}</span>
+            <span>{ticket.updates.length} atualizaçã{ticket.updates.length === 1 ? 'o' : 'ões'}</span>
         </div>
         <Button variant="ghost" size="sm" asChild className="text-primary hover:text-primary">
           <Link href={`/tickets/${ticket.id}`}>
-            View Details <ArrowRight className="ml-1 h-4 w-4" />
+            Ver Detalhes <ArrowRight className="ml-1 h-4 w-4" />
           </Link>
         </Button>
       </CardFooter>

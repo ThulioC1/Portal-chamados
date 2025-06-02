@@ -20,7 +20,7 @@ export default function TicketDetailPage() {
   if (loading) {
     return (
       <div>
-        <PageHeader title="Loading Ticket..." />
+        <PageHeader title="Carregando Ticket..." />
         <Skeleton className="h-screen w-full" />
       </div>
     );
@@ -33,11 +33,11 @@ export default function TicketDetailPage() {
   return (
     <div>
       <PageHeader
-        title={`Ticket Details`}
+        title={`Detalhes do Ticket`}
         actions={
           <Button variant="outline" asChild>
             <Link href="/dashboard">
-              <ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard
+              <ArrowLeft className="mr-2 h-4 w-4" /> Voltar para o Painel
             </Link>
           </Button>
         }

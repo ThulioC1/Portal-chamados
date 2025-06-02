@@ -14,9 +14,9 @@ import * as z from "zod";
 import { useState } from "react";
 
 const formSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Invalid email address." }),
-  password: z.string().min(8, { message: "Password must be at least 8 characters." }),
+  name: z.string().min(2, { message: "O nome deve ter pelo menos 2 caracteres." }),
+  email: z.string().email({ message: "Endereço de e-mail inválido." }),
+  password: z.string().min(8, { message: "A senha deve ter pelo menos 8 caracteres." }),
 });
 
 export default function SignupPage() {
@@ -47,8 +47,8 @@ export default function SignupPage() {
   return (
     <>
       <CardHeader className="p-0 pb-6 text-center">
-        <CardTitle className="text-2xl font-headline">Create an Account</CardTitle>
-        <CardDescription>Enter your details to get started.</CardDescription>
+        <CardTitle className="text-2xl font-headline">Crie uma Conta</CardTitle>
+        <CardDescription>Insira seus dados para começar.</CardDescription>
       </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -57,9 +57,9 @@ export default function SignupPage() {
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Full Name</FormLabel>
+                <FormLabel>Nome Completo</FormLabel>
                 <FormControl>
-                  <Input placeholder="John Doe" {...field} />
+                  <Input placeholder="Seu Nome Completo" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -70,9 +70,9 @@ export default function SignupPage() {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>E-mail</FormLabel>
                 <FormControl>
-                  <Input placeholder="you@example.com" {...field} />
+                  <Input placeholder="voce@example.com" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -83,7 +83,7 @@ export default function SignupPage() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Password</FormLabel>
+                <FormLabel>Senha</FormLabel>
                 <FormControl>
                   <Input type="password" placeholder="••••••••" {...field} />
                 </FormControl>
@@ -92,14 +92,14 @@ export default function SignupPage() {
             )}
           />
           <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? "Creating account..." : "Sign Up"}
+            {isLoading ? "Criando conta..." : "Cadastrar"}
           </Button>
         </form>
       </Form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Already have an account?{" "}
+        Já tem uma conta?{" "}
         <Button variant="link" asChild className="p-0">
-            <Link href="/login">Log in</Link>
+            <Link href="/login">Entrar</Link>
         </Button>
       </p>
     </>

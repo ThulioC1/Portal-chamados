@@ -18,10 +18,10 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf', 'text/plain'];
 
 const formSchema = z.object({
-  message: z.string().min(5, { message: "Update message must be at least 5 characters." }).max(2000),
+  message: z.string().min(5, { message: "A mensagem de atualização deve ter pelo menos 5 caracteres." }).max(2000),
   attachments: z.custom<FileList>((val) => val instanceof FileList, "Please upload a valid file list")
-    .refine((files) => Array.from(files).every(file => file.size <= MAX_FILE_SIZE), `Max file size is 5MB.`)
-    .refine((files) => Array.from(files).every(file => ALLOWED_FILE_TYPES.includes(file.type)), "Only .jpg, .png, .pdf, .txt files are allowed.")
+    .refine((files) => Array.from(files).every(file => file.size <= MAX_FILE_SIZE), `O tamanho máximo do arquivo é 5MB.`)
+    .refine((files) => Array.from(files).every(file => ALLOWED_FILE_TYPES.includes(file.type)), "São permitidos apenas arquivos .jpg, .png, .pdf, .txt.")
     .optional(),
 });
 
@@ -65,15 +65,15 @@ export const TicketUpdateForm = ({ ticket }: TicketUpdateFormProps) => {
     try {
       await addTicketUpdate(ticket.id, values.message, attachedFiles);
       toast({
-        title: "Update Added",
-        description: "Your update has been successfully added to the ticket.",
+        title: "Atualização Adicionada",
+        description: "Sua atualização foi adicionada ao ticket com sucesso.",
       });
       form.reset();
       setAttachedFiles([]);
     } catch (error) {
       toast({
-        title: "Error",
-        description: "Failed to add update. Please try again.",
+        title: "Erro",
+        description: "Falha ao adicionar atualização. Por favor, tente novamente.",
         variant: "destructive",
       });
       console.error("Failed to add update:", error);
@@ -89,10 +89,10 @@ export const TicketUpdateForm = ({ ticket }: TicketUpdateFormProps) => {
           name="message"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Your Reply</FormLabel>
+              <FormLabel>Sua Resposta</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Type your message here..."
+                  placeholder="Digite sua mensagem aqui..."
                   rows={5}
                   {...field}
                 />
@@ -107,7 +107,7 @@ export const TicketUpdateForm = ({ ticket }: TicketUpdateFormProps) => {
           name="attachments"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Attachments (optional, max 5 files, 5MB each)</FormLabel>
+              <FormLabel>Anexos (opcional, máx. 5 arquivos, 5MB cada)</FormLabel>
               <FormControl>
                 <>
                   <Input
@@ -126,7 +126,7 @@ export const TicketUpdateForm = ({ ticket }: TicketUpdateFormProps) => {
                     disabled={attachedFiles.length >= 5}
                   >
                     <Paperclip className="mr-2 h-4 w-4" /> 
-                    {attachedFiles.length >= 5 ? "Maximum 5 files attached" : "Add attachments..."}
+                    {attachedFiles.length >= 5 ? "Máximo de 5 arquivos anexados" : "Adicionar anexos..."}
                   </Button>
                 </>
               </FormControl>
@@ -135,7 +135,7 @@ export const TicketUpdateForm = ({ ticket }: TicketUpdateFormProps) => {
                   {attachedFiles.map(file => (
                     <div key={file.name} className="flex items-center justify-between p-2 border rounded-md text-sm">
                       <span>{file.name} ({(file.size / 1024).toFixed(1)} KB)</span>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => removeFile(file.name)}>Remove</Button>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => removeFile(file.name)}>Remover</Button>
                     </div>
                   ))}
                 </div>
@@ -147,7 +147,7 @@ export const TicketUpdateForm = ({ ticket }: TicketUpdateFormProps) => {
         
         <div className="flex justify-end">
           <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Sending..." : <><Send className="mr-2 h-4 w-4" /> Send Reply</>}
+            {isLoading ? "Enviando..." : <><Send className="mr-2 h-4 w-4" /> Enviar Resposta</>}
           </Button>
         </div>
       </form>

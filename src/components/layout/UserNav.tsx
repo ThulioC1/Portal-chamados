@@ -57,7 +57,7 @@ export function UserNav() {
           <DropdownMenuItem asChild>
             <Link href="/dashboard">
               <UserIcon className="mr-2 h-4 w-4" />
-              <span>Dashboard</span>
+              <span>Painel</span>
             </Link>
           </DropdownMenuItem>
           {/* Add more items like Profile, Settings if needed */}
@@ -65,7 +65,7 @@ export function UserNav() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={logout}>
           <LogOut className="mr-2 h-4 w-4" />
-          <span>Log out</span>
+          <span>Sair</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

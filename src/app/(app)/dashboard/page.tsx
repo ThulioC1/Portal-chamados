@@ -36,9 +36,9 @@ export default function DashboardPage() {
   if (ticketsLoading) {
     return (
       <div>
-        <PageHeader title="My Tickets" actions={
+        <PageHeader title="Meus Tickets" actions={
           <Button asChild disabled>
-            <Link href="/tickets/new"><PlusCircle className="mr-2 h-4 w-4" /> New Ticket</Link>
+            <Link href="/tickets/new"><PlusCircle className="mr-2 h-4 w-4" /> Novo Ticket</Link>
           </Button>
         } />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -51,12 +51,12 @@ export default function DashboardPage() {
   return (
     <div>
       <PageHeader
-        title="My Tickets"
-        description={`Welcome back, ${user?.name}! View and manage your support tickets.`}
+        title="Meus Tickets"
+        description={`Bem-vindo(a) de volta, ${user?.name}! Visualize e gerencie seus tickets de suporte.`}
         actions={
           <Button asChild>
             <Link href="/tickets/new">
-              <PlusCircle className="mr-2 h-4 w-4" /> New Ticket
+              <PlusCircle className="mr-2 h-4 w-4" /> Novo Ticket
             </Link>
           </Button>
         }
@@ -66,7 +66,7 @@ export default function DashboardPage() {
         <div className="relative flex-grow">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
-            placeholder="Search by title or ticket number..."
+            placeholder="Pesquisar por título ou número do ticket..."
             className="pl-10"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -74,14 +74,14 @@ export default function DashboardPage() {
         </div>
         <Select value={statusFilter} onValueChange={(value: TicketStatus | 'all') => setStatusFilter(value)}>
           <SelectTrigger className="w-full sm:w-[180px]">
-            <SelectValue placeholder="Filter by status" />
+            <SelectValue placeholder="Filtrar por status" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="open">Open</SelectItem>
-            <SelectItem value="awaiting_response">Awaiting Response</SelectItem>
-            <SelectItem value="resolved">Resolved</SelectItem>
-            <SelectItem value="closed">Closed</SelectItem>
+            <SelectItem value="all">Todos os Status</SelectItem>
+            <SelectItem value="open">Aberto</SelectItem>
+            <SelectItem value="awaiting_response">Aguardando Resposta</SelectItem>
+            <SelectItem value="resolved">Resolvido</SelectItem>
+            <SelectItem value="closed">Fechado</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -95,14 +95,14 @@ export default function DashboardPage() {
       ) : (
         <div className="text-center py-10">
           <Search className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-lg font-medium">No tickets found</h3>
+          <h3 className="mt-2 text-lg font-medium">Nenhum ticket encontrado</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {searchTerm || statusFilter !== 'all' ? 'Try adjusting your search or filter.' : 'Get started by creating a new ticket.'}
+            {searchTerm || statusFilter !== 'all' ? 'Tente ajustar sua pesquisa ou filtro.' : 'Comece criando um novo ticket.'}
           </p>
           {!(searchTerm || statusFilter !== 'all') && (
             <Button asChild className="mt-6">
               <Link href="/tickets/new">
-                <PlusCircle className="mr-2 h-4 w-4" /> Create New Ticket
+                <PlusCircle className="mr-2 h-4 w-4" /> Criar Novo Ticket
               </Link>
             </Button>
           )}

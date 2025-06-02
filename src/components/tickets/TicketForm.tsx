@@ -19,11 +19,11 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf', 'text/plain'];
 
 const formSchema = z.object({
-  title: z.string().min(5, { message: "Title must be at least 5 characters." }).max(100),
-  description: z.string().min(20, { message: "Description must be at least 20 characters." }).max(5000),
+  title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }).max(100),
+  description: z.string().min(20, { message: "A descrição deve ter pelo menos 20 caracteres." }).max(5000),
   attachments: z.custom<FileList>((val) => val instanceof FileList, "Please upload a valid file list")
-    .refine((files) => Array.from(files).every(file => file.size <= MAX_FILE_SIZE), `Max file size is 5MB.`)
-    .refine((files) => Array.from(files).every(file => ALLOWED_FILE_TYPES.includes(file.type)), "Only .jpg, .png, .pdf, .txt files are allowed.")
+    .refine((files) => Array.from(files).every(file => file.size <= MAX_FILE_SIZE), `O tamanho máximo do arquivo é 5MB.`)
+    .refine((files) => Array.from(files).every(file => ALLOWED_FILE_TYPES.includes(file.type)), "São permitidos apenas arquivos .jpg, .png, .pdf, .txt.")
     .optional(),
 });
 
@@ -69,15 +69,15 @@ export const TicketForm = () => {
     try {
       const newTicket = await createTicket(values.title, values.description, attachedFiles);
       toast({
-        title: "Ticket Created",
-        description: `Your ticket #${newTicket.ticketNumber} has been successfully submitted.`,
+        title: "Ticket Criado",
+        description: `Seu ticket #${newTicket.ticketNumber} foi enviado com sucesso.`,
         variant: "default",
       });
       router.push(`/tickets/${newTicket.id}`);
     } catch (error) {
       toast({
-        title: "Error",
-        description: "Failed to create ticket. Please try again.",
+        title: "Erro",
+        description: "Falha ao criar ticket. Por favor, tente novamente.",
         variant: "destructive",
       });
       console.error("Failed to create ticket:", error);
@@ -94,9 +94,9 @@ export const TicketForm = () => {
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Issue Title</FormLabel>
+              <FormLabel>Título do Problema</FormLabel>
               <FormControl>
-                <Input placeholder="e.g., Unable to access account" {...field} />
+                <Input placeholder="Ex: Não consigo acessar minha conta" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -107,10 +107,10 @@ export const TicketForm = () => {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Detailed Description</FormLabel>
+              <FormLabel>Descrição Detalhada</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Please describe your issue in detail. Include any steps to reproduce, error messages, etc."
+                  placeholder="Descreva seu problema em detalhes. Inclua quaisquer etapas para reproduzir, mensagens de erro, etc."
                   rows={8}
                   {...field}
                 />
@@ -123,9 +123,9 @@ export const TicketForm = () => {
         <FormField
           control={form.control}
           name="attachments"
-          render={({ field }) => ( // field is not directly used for input element due to custom handling
+          render={({ field }) => ( 
             <FormItem>
-              <FormLabel>Attachments (optional, max 5 files, 5MB each)</FormLabel>
+              <FormLabel>Anexos (opcional, máx. 5 arquivos, 5MB cada)</FormLabel>
               <FormControl>
                 <>
                   <Input
@@ -144,7 +144,7 @@ export const TicketForm = () => {
                     disabled={attachedFiles.length >= 5}
                   >
                     <Paperclip className="mr-2 h-4 w-4" /> 
-                    {attachedFiles.length >= 5 ? "Maximum 5 files attached" : "Add attachments..."}
+                    {attachedFiles.length >= 5 ? "Máximo de 5 arquivos anexados" : "Adicionar anexos..."}
                   </Button>
                 </>
               </FormControl>
@@ -153,18 +153,18 @@ export const TicketForm = () => {
                   {attachedFiles.map(file => (
                     <div key={file.name} className="flex items-center justify-between p-2 border rounded-md text-sm">
                       <span>{file.name} ({(file.size / 1024).toFixed(1)} KB)</span>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => removeFile(file.name)}>Remove</Button>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => removeFile(file.name)}>Remover</Button>
                     </div>
                   ))}
                 </div>
               )}
-              <FormMessage /> {/* For schema-level validation errors */}
+              <FormMessage /> 
             </FormItem>
           )}
         />
 
         <Button type="submit" className="w-full sm:w-auto" disabled={isLoading}>
-          {isLoading ? "Submitting..." : (<> <Send className="mr-2 h-4 w-4" /> Submit Ticket </>)}
+          {isLoading ? "Enviando..." : (<> <Send className="mr-2 h-4 w-4" /> Enviar Ticket </>)}
         </Button>
       </form>
     </Form>

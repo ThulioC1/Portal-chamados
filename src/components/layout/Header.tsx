@@ -20,7 +20,7 @@ export const Header = () => {
             <>
               <Button asChild>
                 <Link href="/tickets/new">
-                  <PlusCircle className="mr-2 h-4 w-4" /> New Ticket
+                  <PlusCircle className="mr-2 h-4 w-4" /> Novo Ticket
                 </Link>
               </Button>
               <UserNav />

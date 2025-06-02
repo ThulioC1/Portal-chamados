@@ -23,30 +23,30 @@ const initialTickets: Ticket[] = [
   {
     id: '1',
     ticketNumber: generateTicketNumber(),
-    title: 'Cannot login to portal',
-    description: 'I am unable to login to the customer portal with my credentials. It says "Invalid username or password".',
+    title: 'Não consigo fazer login no portal',
+    description: 'Não consigo fazer login no portal do cliente com minhas credenciais. Diz "Nome de usuário ou senha inválidos".',
     status: 'open',
     userId: 'user1',
-    userName: 'Demo User',
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), // 2 days ago
+    userName: 'Demo User', // Keep mock user names in English for clarity of mock data
+    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), 
     updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     updates: [
-      { id: 'u1-1', userId: 'user1', userName: 'Demo User', message: 'Issue submitted.', createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() }
+      { id: 'u1-1', userId: 'user1', userName: 'Demo User', message: 'Problema enviado.', createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() }
     ],
   },
   {
     id: '2',
     ticketNumber: generateTicketNumber(),
-    title: 'Billing query for invoice #INV00234',
-    description: 'I have a question regarding an item on my last invoice. Please clarify the charge for "Extended Support Plan".',
+    title: 'Dúvida sobre fatura #INV00234',
+    description: 'Tenho uma pergunta sobre um item na minha última fatura. Por favor, esclareça a cobrança de "Plano de Suporte Estendido".',
     status: 'awaiting_response',
     userId: 'user1',
     userName: 'Demo User',
-    createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(), // 1 day ago
+    createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
     updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
     updates: [
-      { id: 'u2-1', userId: 'user1', userName: 'Demo User', message: 'Query about billing.', createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() },
-      { id: 'u2-2', userId: 'supportTeam', userName: 'Support Team', message: 'We are looking into your query and will get back to you shortly.', createdAt: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString() }
+      { id: 'u2-1', userId: 'user1', userName: 'Demo User', message: 'Dúvida sobre cobrança.', createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() },
+      { id: 'u2-2', userId: 'supportTeam', userName: 'Equipe de Suporte', message: 'Estamos analisando sua dúvida e retornaremos em breve.', createdAt: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString() }
     ],
   },
 ];
@@ -62,21 +62,20 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
     if (storedTickets) {
       const parsedTickets = JSON.parse(storedTickets);
       setTickets(parsedTickets);
-      // Update ticketCounter based on existing tickets
       const maxNum = parsedTickets.reduce((max: number, t: Ticket) => {
         const num = parseInt(t.ticketNumber.replace('CH-', ''), 10);
         return num > max ? num : max;
       }, 0);
       ticketCounter = maxNum + 1;
     } else {
-      setTickets(initialTickets); // Initialize with mock data if nothing in local storage
+      setTickets(initialTickets); 
       localStorage.setItem('callistoTickets', JSON.stringify(initialTickets));
     }
     setLoading(false);
   }, []);
   
   useEffect(() => {
-    if (tickets.length > 0 || !loading) { // Avoid overwriting initial load with empty array if tickets are being loaded
+    if (tickets.length > 0 || !loading) { 
       localStorage.setItem('callistoTickets', JSON.stringify(tickets));
     }
   }, [tickets, loading]);
@@ -89,12 +88,10 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
   const processFilesToAttachments = async (files?: File[]): Promise<TicketAttachment[]> => {
     if (!files || files.length === 0) return [];
     return Promise.all(Array.from(files).map(async file => {
-      // In a real app, upload to cloud storage and get URL
-      // For mock, use a placeholder or data URL (data URL can be large)
       return {
         id: crypto.randomUUID(),
         name: file.name,
-        url: `https://placehold.co/100x100.png?text=${encodeURIComponent(file.name.substring(0,10))}`, // Mock URL
+        url: `https://placehold.co/100x100.png?text=${encodeURIComponent(file.name.substring(0,10))}`, 
         size: file.size,
         type: file.type,
       };
@@ -121,16 +118,14 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
           id: crypto.randomUUID(),
           userId: user.id,
           userName: user.name,
-          message: 'Ticket created: ' + description,
+          message: 'Ticket criado: ' + description,
           createdAt: new Date().toISOString(),
           attachments: newAttachments.length > 0 ? newAttachments : undefined,
         }
       ],
     };
     setTickets(prevTickets => [newTicket, ...prevTickets]);
-    // Mock email notification
-    console.log(`Mock email sent for ticket ${newTicket.ticketNumber}`);
-    // In a real app: await sendTicketCreationEmail(newTicket);
+    console.log(`E-mail de simulação enviado para o ticket ${newTicket.ticketNumber}`);
     return newTicket;
   };
 
@@ -154,7 +149,7 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
           updatedTicket = {
             ...ticket,
             updates: [...ticket.updates, newUpdate],
-            status: ticket.status === 'resolved' || ticket.status === 'closed' ? ticket.status : 'awaiting_response', // Or logic for agent vs user update
+            status: ticket.status === 'resolved' || ticket.status === 'closed' ? ticket.status : 'awaiting_response', 
             updatedAt: new Date().toISOString(),
           };
           return updatedTicket;
@@ -175,9 +170,6 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
             status,
             updatedAt: new Date().toISOString(),
           };
-          // Add a system update message for status change if desired
-          // const statusUpdate: TicketUpdate = { ... }
-          // updatedTicket.updates.push(statusUpdate);
           updatedTicketOuter = updatedTicket;
           return updatedTicket;
         }
@@ -202,4 +194,3 @@ export const useTickets = () => {
   }
   return context;
 };
-
