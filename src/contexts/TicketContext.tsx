@@ -167,16 +167,14 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
             attachments: newAttachments.length > 0 ? newAttachments : undefined,
           };
           
-          // Lógica de status: Se o admin responde, pode continuar 'awaiting_response' (do usuário) ou ir para 'resolved'.
-          // Se o usuário responde a um ticket que estava 'awaiting_response' (dele), pode voltar para 'open' ou continuar 'awaiting_response' (do admin).
           let newStatus = ticket.status;
-          if (user.isAdmin) { // Admin está respondendo
+          if (user.isAdmin) { 
             if (ticket.status === 'open' || ticket.status === 'awaiting_response') {
-              // Mantém 'awaiting_response' para indicar que agora o usuário precisa responder, ou admin resolveu
+              // Mantém ou muda para 'awaiting_response' (do usuário) ou 'resolved'
             }
-          } else { // Usuário está respondendo
-             if (ticket.status === 'awaiting_response') { // Era a vez do usuário responder
-                newStatus = 'open'; // Volta para aberto, significando que o admin precisa olhar
+          } else { 
+             if (ticket.status === 'awaiting_response') { 
+                newStatus = 'open'; 
              }
           }
 
@@ -200,22 +198,52 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         console.log(`  Ticket #${updatedTicket.ticketNumber} "${updatedTicket.subject}" foi atualizado por ${user.name}.`);
         console.log(`  Nova mensagem: ${message.substring(0,50)}...`);
         
-        if (originalTicket.userId !== user.id) {
+        if (originalTicket.userId !== user.id) { // Notifica criador se não foi ele que atualizou
             console.log(`  Para Criador (${ticketCreatorEmail}): Nova atualização no ticket #${updatedTicket.ticketNumber}.`);
         }
         if (!user.isAdmin) { // Notifica admin se a atualização não for do admin
              console.log(`  Para Admin (${ADMIN_EMAIL}): Nova atualização no ticket #${updatedTicket.ticketNumber} por ${user.name}.`);
+        }
+        // Notifica o delegado se houver um e a atualização não for dele
+        if (updatedTicket.assignedToUserId && updatedTicket.assignedToUserId !== user.id) {
+            const assignee = allUsers.find(u => u.id === updatedTicket.assignedToUserId);
+            if (assignee) {
+                console.log(`  Para Delegado (${assignee.email}): Nova atualização no ticket #${updatedTicket.ticketNumber} ao qual você está atribuído.`);
+            }
         }
     }
     return updatedTicket;
   };
 
   const updateTicketStatus = async (ticketId: string, status: TicketStatus): Promise<Ticket | undefined> => {
-    if (!user || !user.isAdmin) { // Apenas admin pode mudar status diretamente assim (ou o sistema em fluxos específicos)
-        console.warn("Apenas administradores podem alterar o status diretamente.");
-        // throw new Error("User not authorized to change ticket status"); 
-        // Não lançar erro para permitir que o criador do ticket feche/resolva o seu próprio ticket, se desejado
+    if (!user ) {
+        throw new Error("User not authenticated");
     }
+    // Permite que o admin ou o criador do ticket altere o status sob certas condições.
+    // O criador só pode mover para resolvido/fechado ou de volta para aberto/aguardando_resposta se for seu.
+    let canUpdate = false;
+    const ticketToUpdate = tickets.find(t => t.id === ticketId);
+
+    if(ticketToUpdate){
+        if(user.isAdmin){
+            canUpdate = true;
+        } else if(ticketToUpdate.userId === user.id){
+            // Usuário pode reabrir seu ticket ou movê-lo para resolvido/fechado.
+            if ( (ticketToUpdate.status === 'awaiting_response' && (status === 'open' || status === 'resolved' || status === 'closed')) ||
+                 (ticketToUpdate.status === 'open' && (status === 'resolved' || status === 'closed')) ||
+                 (ticketToUpdate.status === 'resolved' && (status === 'open' || status === 'closed')) || // pode reabrir ou fechar
+                 (ticketToUpdate.status === 'closed' && status === 'open') // pode reabrir
+            ){
+                canUpdate = true;
+            }
+        }
+    }
+
+    if(!canUpdate){
+        console.warn("Usuário não autorizado a alterar este status do ticket ou a transição de status é inválida.");
+        return ticketToUpdate; 
+    }
+
 
     let updatedTicketOuter: Ticket | undefined;
     let originalStatus: TicketStatus | undefined;
@@ -242,10 +270,23 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Status do Ticket Alterado`, "color: blue; font-weight: bold;", "color: inherit;");
         console.log(`  Ticket #${updatedTicketOuter.ticketNumber} "${updatedTicketOuter.subject}"`);
         console.log(`  Status alterado de "${originalStatus}" para "${status}" por ${user?.name}.`);
-        console.log(`  Para Criador (${ticketCreatorEmail}): O status do seu ticket #${updatedTicketOuter.ticketNumber} foi alterado para "${status}".`);
         
-        if (user?.email !== ADMIN_EMAIL) { // Notifica admin se a mudança não for dele
-            console.log(`  Para Admin (${ADMIN_EMAIL}): O status do ticket #${updatedTicketOuter.ticketNumber} foi alterado para "${status}" por ${user?.name}.`);
+        // Notifica criador se não foi ele que alterou
+        if (updatedTicketOuter.userId !== user.id) {
+            console.log(`  Para Criador (${ticketCreatorEmail}): O status do seu ticket #${updatedTicketOuter.ticketNumber} foi alterado para "${status}".`);
+        }
+        
+        // Notifica admin se a mudança não for dele e o ticket não for dele
+        if (user?.email !== ADMIN_EMAIL && updatedTicketOuter.userId !== ADMIN_EMAIL) { 
+            console.log(`  Para Admin (${ADMIN_EMAIL}): O status do ticket #${updatedTicketOuter.ticketNumber} (criado por ${ticketCreatorEmail}) foi alterado para "${status}" por ${user?.name}.`);
+        }
+
+        // Notifica o delegado se houver um e a alteração não for dele
+        if (updatedTicketOuter.assignedToUserId && updatedTicketOuter.assignedToUserId !== user.id) {
+            const assignee = allUsers.find(u => u.id === updatedTicketOuter.assignedToUserId);
+            if (assignee) {
+                console.log(`  Para Delegado (${assignee.email}): O status do ticket #${updatedTicketOuter.ticketNumber} ao qual você está atribuído foi alterado para "${status}".`);
+            }
         }
         
         if (status === 'closed') {
@@ -258,22 +299,38 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
   const updateTicketPriority = async (ticketId: string, priority: TicketPriority): Promise<Ticket | undefined> => {
     if (!user || !user.isAdmin) {
         console.warn("Apenas administradores podem alterar a prioridade.");
-        return undefined; // Ou lançar erro
+        return tickets.find(t => t.id === ticketId); 
     }
     let updatedTicketOuter: Ticket | undefined;
+    let originalPriority: TicketPriority | undefined;
+
     setTickets(prevTickets =>
       prevTickets.map(ticket => {
         if (ticket.id === ticketId) {
+          originalPriority = ticket.priority;
           updatedTicketOuter = { ...ticket, priority, updatedAt: new Date().toISOString() };
           return updatedTicketOuter;
         }
         return ticket;
       })
     );
-     if (updatedTicketOuter) {
+     if (updatedTicketOuter && originalPriority && originalPriority !== priority) {
+        const ticketCreator = allUsers.find(u => u.id === updatedTicketOuter!.userId);
+        const ticketCreatorEmail = ticketCreator?.email || updatedTicketOuter!.userName;
+
         console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Prioridade do Ticket Alterada`, "color: orange; font-weight: bold;", "color: inherit;");
-        console.log(`  Ticket #${updatedTicketOuter.ticketNumber} prioridade alterada para "${priority}" por ${user.name}.`);
-        // Notificar envolvidos se necessário
+        console.log(`  Ticket #${updatedTicketOuter.ticketNumber} prioridade alterada de "${originalPriority}" para "${priority}" por ${user.name}.`);
+        
+        // Notificar criador do ticket sobre a mudança de prioridade
+        console.log(`  Para Criador (${ticketCreatorEmail}): A prioridade do seu ticket #${updatedTicketOuter.ticketNumber} foi alterada para "${priority}".`);
+
+        // Notificar o delegado se houver um
+        if (updatedTicketOuter.assignedToUserId) {
+            const assignee = allUsers.find(u => u.id === updatedTicketOuter.assignedToUserId);
+            if (assignee) {
+                console.log(`  Para Delegado (${assignee.email}): A prioridade do ticket #${updatedTicketOuter.ticketNumber} ao qual você está atribuído foi alterada para "${priority}".`);
+            }
+        }
     }
     return updatedTicketOuter;
   };
@@ -281,12 +338,15 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
   const assignTicket = async (ticketId: string, assignedToUserId?: string, assignedToUserName?: string): Promise<Ticket | undefined> => {
     if (!user || !user.isAdmin) {
       console.warn("Apenas administradores podem delegar tickets.");
-      return undefined;
+      return tickets.find(t => t.id === ticketId);
     }
     let updatedTicketOuter: Ticket | undefined;
+    let previousAssigneeId: string | undefined;
+
     setTickets(prevTickets =>
       prevTickets.map(ticket => {
         if (ticket.id === ticketId) {
+          previousAssigneeId = ticket.assignedToUserId;
           updatedTicketOuter = { ...ticket, assignedToUserId, assignedToUserName, updatedAt: new Date().toISOString() };
           return updatedTicketOuter;
         }
@@ -295,17 +355,33 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
     );
 
     if (updatedTicketOuter) {
-      console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Ticket Delegado`, "color: purple; font-weight: bold;", "color: inherit;");
-      if (assignedToUserId && assignedToUserName) {
+      const ticketCreator = allUsers.find(u => u.id === updatedTicketOuter!.userId);
+      const ticketCreatorEmail = ticketCreator?.email || updatedTicketOuter!.userName;
+
+      console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Ticket Delegado/Reatribuído`, "color: purple; font-weight: bold;", "color: inherit;");
+      
+      if (assignedToUserId && assignedToUserName) { // Se foi atribuído a alguém
         const assignee = allUsers.find(u => u.id === assignedToUserId);
         console.log(`  Ticket #${updatedTicketOuter.ticketNumber} delegado para "${assignedToUserName}" por ${user.name}.`);
         if (assignee) {
-             console.log(`  Para Delegado (${assignee.email}): Você foi atribuído ao ticket #${updatedTicketOuter.ticketNumber}.`);
+             console.log(`  Para Novo Delegado (${assignee.email}): Você foi atribuído ao ticket #${updatedTicketOuter.ticketNumber}.`);
         }
-      } else {
+        // Notificar criador do ticket sobre a nova delegação
+        console.log(`  Para Criador (${ticketCreatorEmail}): Seu ticket #${updatedTicketOuter.ticketNumber} foi delegado para ${assignedToUserName}.`);
+
+      } else { // Se a delegação foi removida
         console.log(`  Ticket #${updatedTicketOuter.ticketNumber} teve sua delegação removida por ${user.name}.`);
+        // Notificar criador do ticket sobre a remoção da delegação
+        console.log(`  Para Criador (${ticketCreatorEmail}): A delegação do seu ticket #${updatedTicketOuter.ticketNumber} foi removida.`);
       }
-      // Notificar criador do ticket e outros admins, se necessário
+
+      // Se havia um delegado anterior diferente do novo (ou se o novo é ninguém), notificar o anterior.
+      if (previousAssigneeId && previousAssigneeId !== assignedToUserId) {
+        const prevAssignee = allUsers.find(u => u.id === previousAssigneeId);
+        if (prevAssignee) {
+          console.log(`  Para Antigo Delegado (${prevAssignee.email}): Você não está mais atribuído ao ticket #${updatedTicketOuter.ticketNumber}.`);
+        }
+      }
     }
     return updatedTicketOuter;
   };
@@ -324,3 +400,6 @@ export const useTickets = () => {
   }
   return context;
 };
+
+
+    
