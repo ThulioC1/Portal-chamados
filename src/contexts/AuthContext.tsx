@@ -7,18 +7,17 @@ import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
   user: User | null;
-  users: User[]; // Expor a lista de usuários para delegação, etc.
+  users: User[]; 
   login: (email: string, name?: string) => void;
   logout: () => void;
   loading: boolean;
-  updateUser: (updatedUser: User) => void; // Para futuras atualizações de usuário
+  updateUser: (updatedUser: User) => void; 
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const ADMIN_EMAIL_ADDRESS = "ti@andrademarinholmf.com.br";
 
-// Mock user data - Certifique-se de que o admin está aqui
 const MOCK_USERS_INITIAL: User[] = [
   { id: 'user1', email: 'user@example.com', name: 'Demo User', isAdmin: false, isSuspended: false },
   { id: 'user2', email: 'test@example.com', name: 'Test User', isAdmin: false, isSuspended: false },
@@ -27,7 +26,7 @@ const MOCK_USERS_INITIAL: User[] = [
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [users, setUsers] = useState<User[]>(MOCK_USERS_INITIAL); // Gerenciar lista de usuários
+  const [users, setUsers] = useState<User[]>(MOCK_USERS_INITIAL); 
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
@@ -35,17 +34,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const storedUser = localStorage.getItem('amlmfUser');
     const storedUsers = localStorage.getItem('amlmfAllUsers');
 
+    let currentUsers = MOCK_USERS_INITIAL;
+    if (storedUsers) {
+      currentUsers = JSON.parse(storedUsers);
+      // Ensure admin status is correctly set based on ADMIN_EMAIL_ADDRESS for all users in the list
+      currentUsers = currentUsers.map(u => ({ ...u, isAdmin: u.email === ADMIN_EMAIL_ADDRESS }));
+      setUsers(currentUsers);
+    } else {
+      localStorage.setItem('amlmfAllUsers', JSON.stringify(MOCK_USERS_INITIAL.map(u => ({ ...u, isAdmin: u.email === ADMIN_EMAIL_ADDRESS }))));
+    }
+
     if (storedUser) {
       const parsedUser: User = JSON.parse(storedUser);
-      // Garante que o status de admin seja re-verificado no carregamento
       parsedUser.isAdmin = parsedUser.email === ADMIN_EMAIL_ADDRESS;
       setUser(parsedUser);
     }
-    if (storedUsers) {
-      setUsers(JSON.parse(storedUsers));
-    } else {
-      localStorage.setItem('amlmfAllUsers', JSON.stringify(MOCK_USERS_INITIAL));
-    }
+    
     setLoading(false);
   }, []);
 
@@ -53,10 +57,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     let foundUser = users.find(u => u.email === email);
     
     if (!foundUser) {
-      // Se o usuário não existir na lista MOCK_USERS_INITIAL e localStorage,
-      // verifica se é um e-mail completamente novo para simular um novo cadastro.
-      // Se for, adiciona à lista de usuários.
-      // Esta lógica é simplificada para prototipagem.
       const existingInInitial = MOCK_USERS_INITIAL.find(u=> u.email === email);
       if(!existingInInitial){
         foundUser = { 
@@ -66,15 +66,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           isAdmin: email === ADMIN_EMAIL_ADDRESS,
           isSuspended: false 
         };
-        const updatedUsers = [...users, foundUser];
-        setUsers(updatedUsers);
-        localStorage.setItem('amlmfAllUsers', JSON.stringify(updatedUsers));
+        const updatedUsersList = [...users, foundUser];
+        setUsers(updatedUsersList);
+        localStorage.setItem('amlmfAllUsers', JSON.stringify(updatedUsersList));
       } else {
-        // Se existe no MOCK_USERS_INITIAL mas não no users (localStorage), usa o do MOCK_USERS_INITIAL
         foundUser = {...existingInInitial, isAdmin: existingInInitial.email === ADMIN_EMAIL_ADDRESS};
       }
     } else {
-      // Garante que o status de admin seja verificado
       foundUser.isAdmin = foundUser.email === ADMIN_EMAIL_ADDRESS;
     }
     
@@ -87,7 +85,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         router.push('/dashboard');
       }
     } else {
-        // Caso de falha de login (não deveria acontecer com a lógica acima, mas como fallback)
         console.error("Falha no login, usuário não encontrado ou criado.");
     }
   };
@@ -99,12 +96,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateUser = (updatedUser: User) => {
-    setUsers(prevUsers => prevUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
-    if (user && user.id === updatedUser.id) {
-      setUser(updatedUser);
-      localStorage.setItem('amlmfUser', JSON.stringify(updatedUser));
+    // Recalculate isAdmin status based on email, in case email was changed
+    const finalUpdatedUser = {
+      ...updatedUser,
+      isAdmin: updatedUser.email === ADMIN_EMAIL_ADDRESS,
+    };
+
+    const updatedUsersList = users.map(u => (u.id === finalUpdatedUser.id ? finalUpdatedUser : u));
+    setUsers(updatedUsersList);
+    localStorage.setItem('amlmfAllUsers', JSON.stringify(updatedUsersList));
+
+    if (user && user.id === finalUpdatedUser.id) {
+      setUser(finalUpdatedUser);
+      localStorage.setItem('amlmfUser', JSON.stringify(finalUpdatedUser));
     }
-    localStorage.setItem('amlmfAllUsers', JSON.stringify(users.map(u => u.id === updatedUser.id ? updatedUser : u)));
   };
 
 

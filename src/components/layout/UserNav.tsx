@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
-import { LogOut, User as UserIcon, LayoutDashboard } from "lucide-react"; // Adicionado LayoutDashboard
+import { LogOut, User as UserIcon, LayoutDashboard, Settings } from "lucide-react"; 
 import Link from "next/link";
 
 export function UserNav() {
@@ -70,6 +70,12 @@ export function UserNav() {
               </Link>
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem asChild>
+            <Link href="/profile">
+              <Settings className="mr-2 h-4 w-4" />
+              <span>Meu Perfil</span>
+            </Link>
+          </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={logout}>
