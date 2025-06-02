@@ -13,9 +13,10 @@ const CustomLogoIcon = ({ className }: { className?: string }) => (
     strokeLinejoin="round"
     className={className}
   >
+    {/* Parte externa da casa (agora laranja) */}
     <path d="M3 9.5l9-7 9 7V20a2 2 0 01-2 2H5a2 2 0 01-2-2z" fill="currentColor" stroke="none" />
+    {/* Parte interna da casa/porta (mantém a cor de fundo) */}
     <path d="M7 19v-7.25A1.75 1.75 0 018.75 10h6.5A1.75 1.75 0 0117 11.75V19" fill="var(--background)" stroke="none" />
-
   </svg>
 );
 
@@ -23,8 +24,8 @@ const CustomLogoIcon = ({ className }: { className?: string }) => (
 const Logo = ({ className }: { className?: string }) => {
   return (
     <Link href="/dashboard" className={`flex items-center gap-2 text-xl font-headline font-semibold ${className}`}>
-      {/* Substituído Home por CustomLogoIcon */}
-      <CustomLogoIcon className="h-7 w-7 text-primary" /> 
+      {/* Alterado de text-primary para text-orange-500 */}
+      <CustomLogoIcon className="h-7 w-7 text-orange-500" /> 
       <span>Central de Ajuda AMLMF</span>
     </Link>
   );
