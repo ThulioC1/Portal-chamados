@@ -14,13 +14,14 @@ import * as z from "zod";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft } from "lucide-react";
+import { sendEmailAction } from "@/actions/send-email";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Endereço de e-mail inválido." }),
 });
 
 export default function ForgotPasswordPage() {
-  const { users } = useAuth(); // Apenas para verificar se o email existe no mock
+  const { users } = useAuth(); 
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -38,22 +39,45 @@ export default function ForgotPasswordPage() {
     const emailExists = users.some(user => user.email === values.email);
 
     if (emailExists) {
-      // Em um app real, aqui você enviaria um e-mail com um link de reset.
-      console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Instruções de Redefinição de Senha`, "color: green; font-weight: bold;", "color: inherit;");
-      console.log(`  Para: ${values.email}`);
-      console.log(`  Assunto: Redefina sua senha na Central de Ajuda AMLMF`);
-      console.log(`  Corpo: Para redefinir sua senha, clique no link (simulado): ${window.location.origin}/reset-password?email=${encodeURIComponent(values.email)}&token=SIMULATED_TOKEN`);
-      
-      toast({
-        title: "E-mail Encontrado (Simulação)",
-        description: "Redirecionando para a página de redefinição de senha.",
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
+      const resetLink = `${appUrl}/reset-password?email=${encodeURIComponent(values.email)}&token=SIMULATED_TOKEN`; // Token é simulado
+
+      const emailHtml = `
+        <h1>Redefinição de Senha</h1>
+        <p>Olá,</p>
+        <p>Você solicitou a redefinição da sua senha para a Central de Ajuda AMLMF.</p>
+        <p>Clique no link abaixo para criar uma nova senha:</p>
+        <p><a href="${resetLink}">${resetLink}</a></p>
+        <p>Se você não solicitou isso, pode ignorar este e-mail.</p>
+        <p>Atenciosamente,<br/>Equipe AMLMF</p>
+      `;
+
+      const emailResult = await sendEmailAction({
+        to: values.email,
+        subject: "Instruções para Redefinição de Senha - Central de Ajuda AMLMF",
+        html: emailHtml,
       });
-      router.push(`/reset-password?email=${encodeURIComponent(values.email)}`);
+
+      if (emailResult.success) {
+        toast({
+          title: "Instruções Enviadas (ou Simuladas)",
+          description: "Se uma conta com este e-mail existir, instruções para redefinir a senha foram enviadas.",
+          duration: 7000,
+        });
+        // router.push(`/login`); // Opcional: redirecionar para login ou mostrar mensagem de sucesso na página
+      } else {
+         toast({
+          title: "Erro ao Enviar E-mail",
+          description: emailResult.message || "Não foi possível enviar o e-mail de redefinição. Tente novamente.",
+          variant: "destructive",
+        });
+      }
     } else {
+      // Mesmo que o e-mail não exista, mostramos uma mensagem genérica para não revelar informações.
       toast({
-        title: "Instruções (Simuladas) Enviadas",
-        description: "Se uma conta com este e-mail existir, instruções para redefinir a senha foram (simuladamente) enviadas.",
-        duration: 5000,
+        title: "Instruções Enviadas (ou Simuladas)",
+        description: "Se uma conta com este e-mail existir, instruções para redefinir a senha foram enviadas.",
+        duration: 7000,
       });
     }
     setIsLoading(false);
@@ -64,9 +88,7 @@ export default function ForgotPasswordPage() {
       <CardHeader className="p-0 pb-6 text-center">
         <CardTitle className="text-2xl font-headline">Redefinir Senha</CardTitle>
         <CardDescription>
-          Insira seu e-mail para (simular) o processo de redefinição de senha.
-          <br />
-          <strong className="text-destructive">Nota: Este é um fluxo simulado e não seguro para produção.</strong>
+          Insira seu e-mail para receber instruções de redefinição de senha.
         </CardDescription>
       </CardHeader>
       <Form {...form}>
@@ -85,7 +107,7 @@ export default function ForgotPasswordPage() {
             )}
           />
           <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? "Verificando..." : "Continuar"}
+            {isLoading ? "Enviando..." : "Enviar Instruções"}
           </Button>
         </form>
       </Form>

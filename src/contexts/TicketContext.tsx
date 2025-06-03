@@ -1,10 +1,13 @@
 
 "use client";
 
-import type { Ticket, TicketStatus, TicketUpdate, TicketAttachment, TicketPriority, User } from '@/types';
+import type { Ticket, TicketStatus, TicketUpdate, TicketAttachment, TicketPriority } from '@/types';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import { initialTicketsData } from '@/lib/mock-data';
+import { sendEmailAction } from '@/actions/send-email';
+import { format, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface TicketContextType {
   tickets: Ticket[];
@@ -20,9 +23,24 @@ interface TicketContextType {
 const TicketContext = createContext<TicketContextType | undefined>(undefined);
 
 const ADMIN_EMAIL = "ti@andrademarinholmf.com.br"; 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
 
-let ticketCounter = 1; // Initialized properly in useEffect
+let ticketCounter = 1; 
 const generateTicketNumber = () => `AMLMF-${String(ticketCounter++).padStart(5, '0')}`;
+
+const statusDisplayNamesPt: Record<TicketStatus, string> = {
+  open: "Aberto",
+  awaiting_response: "Aguardando Resposta",
+  resolved: "Resolvido",
+  closed: "Fechado",
+};
+
+const priorityDisplayNamesPt: Record<TicketPriority, string> = {
+  baixa: "Baixa",
+  media: "Média",
+  alta: "Alta",
+  urgente: "Urgente",
+};
 
 export const TicketProvider = ({ children }: { children: ReactNode }) => {
   const { user, users: allUsers } = useAuth(); 
@@ -111,10 +129,40 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
     };
     setTickets(prevTickets => [newTicket, ...prevTickets]);
 
-    console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Ticket Criado`, "color: blue; font-weight: bold;", "color: inherit;");
-    console.log(`  Para Usuário (${user.email}): Novo ticket #${newTicket.ticketNumber} "${newTicket.subject}" foi aberto.`);
-    console.log(`  Para Admin (${ADMIN_EMAIL}): Novo ticket #${newTicket.ticketNumber} "${newTicket.subject}" aberto por ${user.name} (${user.email}).`);
-    console.log(`  Detalhes: Empresa: ${newTicket.company}, Setor: ${newTicket.sector}, Motivo: ${newTicket.reason.substring(0,50)}...`);
+    // Notify User
+    sendEmailAction({
+      to: user.email,
+      subject: `Ticket #${newTicket.ticketNumber} Criado: ${newTicket.subject}`,
+      html: `<h1>Ticket Criado</h1>
+             <p>Olá ${user.name},</p>
+             <p>Seu ticket <strong>#${newTicket.ticketNumber}: "${newTicket.subject}"</strong> foi criado com sucesso.</p>
+             <p><strong>Empresa:</strong> ${newTicket.company}<br/>
+                <strong>Setor:</strong> ${newTicket.sector}<br/>
+                <strong>Motivo:</strong> ${newTicket.reason.substring(0,200)}${newTicket.reason.length > 200 ? '...' : ''}</p>
+             <p>Você pode visualizá-lo e acompanhar as atualizações <a href="${APP_URL}/tickets/${newTicket.id}">aqui</a>.</p>
+             <p>Atenciosamente,<br/>Central de Ajuda AMLMF</p>`,
+    });
+
+    // Notify Admin
+    sendEmailAction({
+      to: ADMIN_EMAIL,
+      subject: `Novo Ticket #${newTicket.ticketNumber} de ${user.name}: ${newTicket.subject}`,
+      html: `<h1>Novo Ticket Recebido</h1>
+             <p>Um novo ticket foi aberto no sistema:</p>
+             <ul>
+               <li><strong>Número:</strong> ${newTicket.ticketNumber}</li>
+               <li><strong>Assunto:</strong> ${newTicket.subject}</li>
+               <li><strong>Solicitante:</strong> ${user.name} (${user.email})</li>
+               <li><strong>Empresa:</strong> ${newTicket.company}</li>
+               <li><strong>Setor:</strong> ${newTicket.sector}</li>
+               <li><strong>Prioridade:</strong> ${priorityDisplayNamesPt[newTicket.priority]}</li>
+               <li><strong>Status:</strong> ${statusDisplayNamesPt[newTicket.status]}</li>
+               <li><strong>Motivo:</strong><br/>${newTicket.reason.replace(/\n/g, '<br/>')}</li>
+             </ul>
+             <p>Acesse o ticket <a href="${APP_URL}/tickets/${newTicket.id}">aqui</a>.</p>
+             <p>Atenciosamente,<br/>Sistema Central de Ajuda AMLMF</p>`,
+    });
+
 
     return newTicket;
   };
@@ -141,9 +189,13 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
           
           let newStatus = ticket.status;
           if (user.isAdmin) { 
-            if (ticket.status === 'open' || ticket.status === 'awaiting_response') {
-              // Mantém ou muda para 'awaiting_response' (do usuário) ou 'resolved'
-            }
+            if (ticket.status === 'open') newStatus = 'awaiting_response';
+            // Admin can also set to 'resolved' or other states directly via status change,
+            // so an update from admin might not always change status to 'awaiting_response' from user.
+            // It could also be 'resolved' if admin is solving it.
+            // For now, if admin updates an 'open' ticket, assume it becomes 'awaiting_response' from user.
+            // If admin updates an 'awaiting_response' (from admin), it means user responded, so it could go to 'open' for admin
+            // This logic can be refined.
           } else { 
              if (ticket.status === 'awaiting_response') { 
                 newStatus = 'open'; 
@@ -166,22 +218,33 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         const ticketCreator = allUsers.find(u => u.id === originalTicket!.userId);
         const ticketCreatorEmail = ticketCreator?.email || originalTicket!.userName;
         
-        console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Ticket Atualizado`, "color: blue; font-weight: bold;", "color: inherit;");
-        console.log(`  Ticket #${updatedTicket.ticketNumber} "${updatedTicket.subject}" foi atualizado por ${user.name}.`);
-        console.log(`  Nova mensagem: ${message.substring(0,50)}...`);
-        
-        if (originalTicket.userId !== user.id) { 
-            console.log(`  Para Criador (${ticketCreatorEmail}): Nova atualização no ticket #${updatedTicket.ticketNumber}.`);
+        const emailSubject = `Nova Atualização no Ticket #${updatedTicket.ticketNumber}: ${updatedTicket.subject}`;
+        const emailHtmlBody = `<h1>Atualização no Ticket</h1>
+                           <p>O ticket <strong>#${updatedTicket.ticketNumber}: "${updatedTicket.subject}"</strong> foi atualizado por <strong>${user.name}</strong>.</p>
+                           <p><strong>Nova Mensagem:</strong><br/>${message.replace(/\n/g, '<br/>')}</p>
+                           ${newAttachments.length > 0 ? `<p><strong>Anexos:</strong> ${newAttachments.map(a => a.name).join(', ')}</p>` : ''}
+                           <p>Status atual do ticket: ${statusDisplayNamesPt[updatedTicket.status]}</p>
+                           <p>Acesse o ticket <a href="${APP_URL}/tickets/${updatedTicket.id}">aqui</a> para ver todas as atualizações.</p>
+                           <p>Atenciosamente,<br/>Central de Ajuda AMLMF</p>`;
+
+        const recipients = new Set<string>();
+        if (originalTicket.userId !== user.id && ticketCreatorEmail) { // Notify creator if not the one updating
+            recipients.add(ticketCreatorEmail);
         }
-        if (!user.isAdmin) { 
-             console.log(`  Para Admin (${ADMIN_EMAIL}): Nova atualização no ticket #${updatedTicket.ticketNumber} por ${user.name}.`);
+        if (!user.isAdmin && ADMIN_EMAIL) { // Notify admin if update is from a non-admin
+            recipients.add(ADMIN_EMAIL);
         }
-        
-        if (updatedTicket.assignedToUserId && updatedTicket.assignedToUserId !== user.id) {
+        if (updatedTicket.assignedToUserId && updatedTicket.assignedToUserId !== user.id) { // Notify assignee if not the one updating
             const assignee = allUsers.find(u => u.id === updatedTicket.assignedToUserId);
-            if (assignee) {
-                console.log(`  Para Delegado (${assignee.email}): Nova atualização no ticket #${updatedTicket.ticketNumber} ao qual você está atribuído.`);
-            }
+            if (assignee) recipients.add(assignee.email);
+        }
+        
+        if (recipients.size > 0) {
+            sendEmailAction({
+                to: Array.from(recipients),
+                subject: emailSubject,
+                html: emailHtmlBody,
+            });
         }
     }
     return updatedTicket;
@@ -199,7 +262,6 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         if(user.isAdmin){
             canUpdate = true;
         } else if(ticketToUpdate.userId === user.id){
-            
             if ( (ticketToUpdate.status === 'awaiting_response' && (status === 'open' || status === 'resolved' || status === 'closed')) ||
                  (ticketToUpdate.status === 'open' && (status === 'resolved' || status === 'closed')) ||
                  (ticketToUpdate.status === 'resolved' && (status === 'open' || status === 'closed')) || 
@@ -214,7 +276,6 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         console.warn("Usuário não autorizado a alterar este status do ticket ou a transição de status é inválida.");
         return ticketToUpdate; 
     }
-
 
     let updatedTicketOuter: Ticket | undefined;
     let originalStatus: TicketStatus | undefined;
@@ -238,30 +299,29 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         const ticketCreator = allUsers.find(u => u.id === updatedTicketOuter!.userId);
         const ticketCreatorEmail = ticketCreator?.email || updatedTicketOuter!.userName;
         
-        console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Status do Ticket Alterado`, "color: blue; font-weight: bold;", "color: inherit;");
-        console.log(`  Ticket #${updatedTicketOuter.ticketNumber} "${updatedTicketOuter.subject}"`);
-        console.log(`  Status alterado de "${originalStatus}" para "${status}" por ${user?.name}.`);
+        const emailSubject = `Status do Ticket #${updatedTicketOuter.ticketNumber} Alterado para ${statusDisplayNamesPt[status]}`;
+        const emailHtmlBody = `<h1>Status do Ticket Alterado</h1>
+                               <p>O status do ticket <strong>#${updatedTicketOuter.ticketNumber}: "${updatedTicketOuter.subject}"</strong> foi alterado de "${statusDisplayNamesPt[originalStatus]}" para "<strong>${statusDisplayNamesPt[status]}</strong>" por ${user?.name}.</p>
+                               <p>Acesse o ticket <a href="${APP_URL}/tickets/${updatedTicketOuter.id}">aqui</a>.</p>
+                               <p>Atenciosamente,<br/>Central de Ajuda AMLMF</p>`;
         
-        
-        if (updatedTicketOuter.userId !== user.id) {
-            console.log(`  Para Criador (${ticketCreatorEmail}): O status do seu ticket #${updatedTicketOuter.ticketNumber} foi alterado para "${status}".`);
+        const recipients = new Set<string>();
+        if (updatedTicketOuter.userId !== user.id && ticketCreatorEmail) {
+            recipients.add(ticketCreatorEmail);
         }
-        
-        
-        if (user?.email !== ADMIN_EMAIL && updatedTicketOuter.userId !== ADMIN_EMAIL) { 
-            console.log(`  Para Admin (${ADMIN_EMAIL}): O status do ticket #${updatedTicketOuter.ticketNumber} (criado por ${ticketCreatorEmail}) foi alterado para "${status}" por ${user?.name}.`);
+        if (user?.email !== ADMIN_EMAIL && ticketCreatorEmail !== ADMIN_EMAIL) { // Notify admin if change not by admin and ticket not admin's
+             recipients.add(ADMIN_EMAIL);
         }
-
-        
         if (updatedTicketOuter.assignedToUserId && updatedTicketOuter.assignedToUserId !== user.id) {
             const assignee = allUsers.find(u => u.id === updatedTicketOuter.assignedToUserId);
-            if (assignee) {
-                console.log(`  Para Delegado (${assignee.email}): O status do ticket #${updatedTicketOuter.ticketNumber} ao qual você está atribuído foi alterado para "${status}".`);
-            }
+            if (assignee) recipients.add(assignee.email);
         }
-        
-        if (status === 'closed') {
-            console.log(`  Este ticket foi fechado.`);
+         if (recipients.size > 0) {
+            sendEmailAction({
+                to: Array.from(recipients),
+                subject: emailSubject,
+                html: emailHtmlBody,
+            });
         }
     }
     return updatedTicketOuter;
@@ -289,18 +349,25 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         const ticketCreator = allUsers.find(u => u.id === updatedTicketOuter!.userId);
         const ticketCreatorEmail = ticketCreator?.email || updatedTicketOuter!.userName;
 
-        console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Prioridade do Ticket Alterada`, "color: orange; font-weight: bold;", "color: inherit;");
-        console.log(`  Ticket #${updatedTicketOuter.ticketNumber} prioridade alterada de "${originalPriority}" para "${priority}" por ${user.name}.`);
+        const emailSubject = `Prioridade do Ticket #${updatedTicketOuter.ticketNumber} Alterada para ${priorityDisplayNamesPt[priority]}`;
+        const emailHtmlBody = `<h1>Prioridade do Ticket Alterada</h1>
+                               <p>A prioridade do ticket <strong>#${updatedTicketOuter.ticketNumber}: "${updatedTicketOuter.subject}"</strong> foi alterada de "${priorityDisplayNamesPt[originalPriority]}" para "<strong>${priorityDisplayNamesPt[priority]}</strong>" por ${user.name}.</p>
+                               <p>Acesse o ticket <a href="${APP_URL}/tickets/${updatedTicketOuter.id}">aqui</a>.</p>
+                               <p>Atenciosamente,<br/>Central de Ajuda AMLMF</p>`;
         
-        
-        console.log(`  Para Criador (${ticketCreatorEmail}): A prioridade do seu ticket #${updatedTicketOuter.ticketNumber} foi alterada para "${priority}".`);
-
-        
-        if (updatedTicketOuter.assignedToUserId) {
+        const recipients = new Set<string>();
+        if (ticketCreatorEmail) recipients.add(ticketCreatorEmail); // Notify creator
+        if (updatedTicketOuter.assignedToUserId) { // Notify assignee
             const assignee = allUsers.find(u => u.id === updatedTicketOuter.assignedToUserId);
-            if (assignee) {
-                console.log(`  Para Delegado (${assignee.email}): A prioridade do ticket #${updatedTicketOuter.ticketNumber} ao qual você está atribuído foi alterada para "${priority}".`);
-            }
+            if (assignee) recipients.add(assignee.email);
+        }
+        
+        if (recipients.size > 0) {
+            sendEmailAction({
+                to: Array.from(recipients),
+                subject: emailSubject,
+                html: emailHtmlBody,
+            });
         }
     }
     return updatedTicketOuter;
@@ -313,11 +380,14 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
     }
     let updatedTicketOuter: Ticket | undefined;
     let previousAssigneeId: string | undefined;
+    let previousAssigneeName: string | undefined;
+
 
     setTickets(prevTickets =>
       prevTickets.map(ticket => {
         if (ticket.id === ticketId) {
           previousAssigneeId = ticket.assignedToUserId;
+          previousAssigneeName = ticket.assignedToUserName;
           updatedTicketOuter = { ...ticket, assignedToUserId, assignedToUserName, updatedAt: new Date().toISOString() };
           return updatedTicketOuter;
         }
@@ -329,28 +399,59 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
       const ticketCreator = allUsers.find(u => u.id === updatedTicketOuter!.userId);
       const ticketCreatorEmail = ticketCreator?.email || updatedTicketOuter!.userName;
 
-      console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Ticket Delegado/Reatribuído`, "color: purple; font-weight: bold;", "color: inherit;");
-      
+      // Notify new assignee
       if (assignedToUserId && assignedToUserName) { 
         const assignee = allUsers.find(u => u.id === assignedToUserId);
-        console.log(`  Ticket #${updatedTicketOuter.ticketNumber} delegado para "${assignedToUserName}" por ${user.name}.`);
         if (assignee) {
-             console.log(`  Para Novo Delegado (${assignee.email}): Você foi atribuído ao ticket #${updatedTicketOuter.ticketNumber}.`);
+            sendEmailAction({
+                to: assignee.email,
+                subject: `Você foi Atribuído ao Ticket #${updatedTicketOuter.ticketNumber}`,
+                html: `<h1>Atribuição de Ticket</h1>
+                       <p>Olá ${assignee.name},</p>
+                       <p>Você foi atribuído ao ticket <strong>#${updatedTicketOuter.ticketNumber}: "${updatedTicketOuter.subject}"</strong> por ${user.name}.</p>
+                       <p>Acesse o ticket <a href="${APP_URL}/tickets/${updatedTicketOuter.id}">aqui</a>.</p>
+                       <p>Atenciosamente,<br/>Central de Ajuda AMLMF</p>`,
+            });
         }
-        
-        console.log(`  Para Criador (${ticketCreatorEmail}): Seu ticket #${updatedTicketOuter.ticketNumber} foi delegado para ${assignedToUserName}.`);
-
-      } else { 
-        console.log(`  Ticket #${updatedTicketOuter.ticketNumber} teve sua delegação removida por ${user.name}.`);
-        
-        console.log(`  Para Criador (${ticketCreatorEmail}): A delegação do seu ticket #${updatedTicketOuter.ticketNumber} foi removida.`);
+         // Notify creator about new assignment
+        if (ticketCreatorEmail) {
+            sendEmailAction({
+                to: ticketCreatorEmail,
+                subject: `Ticket #${updatedTicketOuter.ticketNumber} Delegado para ${assignedToUserName}`,
+                html: `<h1>Ticket Delegado</h1>
+                       <p>Olá ${ticketCreator?.name || updatedTicketOuter.userName},</p>
+                       <p>O ticket <strong>#${updatedTicketOuter.ticketNumber}: "${updatedTicketOuter.subject}"</strong> foi delegado para <strong>${assignedToUserName}</strong> por ${user.name}.</p>
+                       <p>Acesse o ticket <a href="${APP_URL}/tickets/${updatedTicketOuter.id}">aqui</a>.</p>
+                       <p>Atenciosamente,<br/>Central de Ajuda AMLMF</p>`,
+            });
+        }
+      } else { // Assignment removed
+         if (ticketCreatorEmail) {
+            sendEmailAction({
+                to: ticketCreatorEmail,
+                subject: `Delegação Removida do Ticket #${updatedTicketOuter.ticketNumber}`,
+                html: `<h1>Delegação de Ticket Removida</h1>
+                       <p>Olá ${ticketCreator?.name || updatedTicketOuter.userName},</p>
+                       <p>A delegação do ticket <strong>#${updatedTicketOuter.ticketNumber}: "${updatedTicketOuter.subject}"</strong> foi removida por ${user.name}. O ticket não está mais atribuído a um técnico específico.</p>
+                       <p>Acesse o ticket <a href="${APP_URL}/tickets/${updatedTicketOuter.id}">aqui</a>.</p>
+                       <p>Atenciosamente,<br/>Central de Ajuda AMLMF</p>`,
+            });
+        }
       }
 
-      
+      // Notify previous assignee (if different from new one)
       if (previousAssigneeId && previousAssigneeId !== assignedToUserId) {
         const prevAssignee = allUsers.find(u => u.id === previousAssigneeId);
         if (prevAssignee) {
-          console.log(`  Para Antigo Delegado (${prevAssignee.email}): Você não está mais atribuído ao ticket #${updatedTicketOuter.ticketNumber}.`);
+          sendEmailAction({
+            to: prevAssignee.email,
+            subject: `Você Não Está Mais Atribuído ao Ticket #${updatedTicketOuter.ticketNumber}`,
+            html: `<h1>Atribuição de Ticket Removida</h1>
+                   <p>Olá ${prevAssignee.name},</p>
+                   <p>Você não está mais atribuído ao ticket <strong>#${updatedTicketOuter.ticketNumber}: "${updatedTicketOuter.subject}"</strong>.</p>
+                   <p>Ele foi ${assignedToUserName ? `reatribuído para ${assignedToUserName}` : 'devolvido para a fila geral'}.</p>
+                   <p>Atenciosamente,<br/>Central de Ajuda AMLMF</p>`,
+          });
         }
       }
     }
