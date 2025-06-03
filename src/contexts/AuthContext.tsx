@@ -14,6 +14,10 @@ interface AuthContextType {
   loading: boolean;
   updateUser: (updatedUser: User) => void; 
   resetPassword: (email: string, newPassword: string) => Promise<boolean>;
+  adminResetUserPassword: (targetUserIdOrEmail: string, newPassword: string) => Promise<boolean>;
+  adminCreateUser: (name: string, email: string, password: string, isAdmin: boolean) => Promise<User | null>;
+  toggleUserSuspension: (targetUserId: string) => Promise<boolean>;
+  adminDeleteUser: (targetUserId: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -35,34 +39,62 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const storedUser = localStorage.getItem('amlmfUser');
-    const storedUsers = localStorage.getItem('amlmfAllUsers');
+    let storedUsersData = localStorage.getItem('amlmfAllUsers');
 
     let currentUsers = MOCK_USERS_INITIAL;
-    if (storedUsers) {
-      currentUsers = JSON.parse(storedUsers);
-      currentUsers = currentUsers.map(u => ({ 
-        ...u, 
-        isAdmin: u.email === ADMIN_EMAIL_ADDRESS,
-        password: u.password || MOCK_USERS_INITIAL.find(mu => mu.id === u.id)?.password 
-      }));
-      setUsers(currentUsers);
+    if (storedUsersData) {
+      try {
+        currentUsers = JSON.parse(storedUsersData);
+        // Ensure all users have isSuspended and password, and correct isAdmin
+        currentUsers = currentUsers.map(u => {
+          const mockUser = MOCK_USERS_INITIAL.find(mu => mu.id === u.id || mu.email === u.email);
+          return {
+            ...u,
+            isAdmin: u.email === ADMIN_EMAIL_ADDRESS,
+            password: u.password || mockUser?.password,
+            isSuspended: u.isSuspended === undefined ? false : u.isSuspended,
+          };
+        });
+      } catch (e) {
+        console.error("Failed to parse users from localStorage", e);
+        currentUsers = MOCK_USERS_INITIAL; // Fallback to initial mock
+        localStorage.setItem('amlmfAllUsers', JSON.stringify(MOCK_USERS_INITIAL));
+      }
     } else {
-      localStorage.setItem('amlmfAllUsers', JSON.stringify(MOCK_USERS_INITIAL.map(u => ({ ...u, isAdmin: u.email === ADMIN_EMAIL_ADDRESS }))));
+       localStorage.setItem('amlmfAllUsers', JSON.stringify(MOCK_USERS_INITIAL.map(u => ({ ...u, isAdmin: u.email === ADMIN_EMAIL_ADDRESS, isSuspended: false }))));
     }
+    setUsers(currentUsers);
+
 
     if (storedUser) {
       const parsedUser: User = JSON.parse(storedUser);
-      parsedUser.isAdmin = parsedUser.email === ADMIN_EMAIL_ADDRESS;
-      setUser(parsedUser);
+      const fullUser = currentUsers.find(u => u.id === parsedUser.id);
+      if (fullUser) {
+        setUser(fullUser);
+      } else {
+         localStorage.removeItem('amlmfUser'); // Stale user data
+      }
     }
     
     setLoading(false);
   }, []);
 
+  const saveUsersToLocalStorage = (updatedUsers: User[]) => {
+    localStorage.setItem('amlmfAllUsers', JSON.stringify(updatedUsers));
+  };
+
   const login = (email: string, passwordAttempt: string, nameForSignup?: string) => {
     let foundUser = users.find(u => u.email === email);
     
     if (foundUser) { 
+      if(foundUser.isSuspended) {
+        toast({
+          title: "Conta Suspensa",
+          description: "Esta conta está suspensa. Entre em contato com o administrador.",
+          variant: "destructive",
+        });
+        return;
+      }
       if (foundUser.password === passwordAttempt) {
         foundUser.isAdmin = foundUser.email === ADMIN_EMAIL_ADDRESS; 
         setUser(foundUser);
@@ -90,10 +122,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       };
       const updatedUsersList = [...users, newUser];
       setUsers(updatedUsersList);
-      localStorage.setItem('amlmfAllUsers', JSON.stringify(updatedUsersList));
+      saveUsersToLocalStorage(updatedUsersList);
       
       setUser(newUser);
       localStorage.setItem('amlmfUser', JSON.stringify(newUser));
+      toast({
+        title: "Conta Criada!",
+        description: "Seu cadastro foi realizado com sucesso.",
+      });
       if (newUser.isAdmin) { 
         router.push('/admin/dashboard');
       } else {
@@ -122,7 +158,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const updatedUsersList = users.map(u => (u.id === finalUpdatedUser.id ? finalUpdatedUser : u));
     setUsers(updatedUsersList);
-    localStorage.setItem('amlmfAllUsers', JSON.stringify(updatedUsersList));
+    saveUsersToLocalStorage(updatedUsersList);
 
     if (user && user.id === finalUpdatedUser.id) {
       setUser(finalUpdatedUser);
@@ -132,35 +168,138 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const resetPassword = async (email: string, newPassword: string): Promise<boolean> => {
     let userFound = false;
-    setUsers(prevUsers => {
-      const updated = prevUsers.map(u => {
-        if (u.email === email) {
-          userFound = true;
-          // Garante que o objeto retornado inclua o campo password.
-          const userWithPassword = { ...u, password: newPassword };
-          return userWithPassword;
-        }
-        return u;
-      });
-      if (userFound) {
-        localStorage.setItem('amlmfAllUsers', JSON.stringify(updated));
+    const updatedUsersList = users.map(u => {
+      if (u.email === email) {
+        userFound = true;
+        return { ...u, password: newPassword };
       }
-      return updated;
+      return u;
     });
 
-    // Se o usuário que está redefinindo a senha for o mesmo logado, atualiza a sessão.
-    // Isso é mais para consistência em um cenário de teste.
-    if (user && user.email === email && userFound) {
+    if (userFound) {
+      setUsers(updatedUsersList);
+      saveUsersToLocalStorage(updatedUsersList);
+      if (user && user.email === email) {
         const updatedCurrentUser = { ...user, password: newPassword };
         setUser(updatedCurrentUser);
         localStorage.setItem('amlmfUser', JSON.stringify(updatedCurrentUser));
+      }
+      return true;
     }
-    return userFound;
+    return false;
   };
 
+  const adminResetUserPassword = async (targetUserIdOrEmail: string, newPassword: string): Promise<boolean> => {
+    if (!user?.isAdmin) {
+      toast({ title: "Acesso Negado", description: "Apenas administradores podem resetar senhas.", variant: "destructive" });
+      return false;
+    }
+    let userFound = false;
+    const updatedUsersList = users.map(u => {
+      if (u.id === targetUserIdOrEmail || u.email === targetUserIdOrEmail) {
+        userFound = true;
+        return { ...u, password: newPassword };
+      }
+      return u;
+    });
+
+    if (userFound) {
+      setUsers(updatedUsersList);
+      saveUsersToLocalStorage(updatedUsersList);
+      toast({ title: "Senha Resetada", description: `A senha do usuário foi alterada.` });
+      return true;
+    } else {
+      toast({ title: "Erro", description: "Usuário não encontrado.", variant: "destructive" });
+      return false;
+    }
+  };
+
+  const adminCreateUser = async (name: string, email: string, password: string, isAdmin: boolean): Promise<User | null> => {
+    if (!user?.isAdmin) {
+      toast({ title: "Acesso Negado", description: "Apenas administradores podem criar usuários.", variant: "destructive" });
+      return null;
+    }
+    if (users.some(u => u.email === email)) {
+      toast({ title: "Erro ao Criar", description: "Este e-mail já está cadastrado.", variant: "destructive" });
+      return null;
+    }
+    const newUser: User = {
+      id: `user-${Date.now()}`,
+      name,
+      email,
+      password,
+      isAdmin: email === ADMIN_EMAIL_ADDRESS ? true : isAdmin, // Ensure admin email always results in admin
+      isSuspended: false,
+    };
+    const updatedUsersList = [...users, newUser];
+    setUsers(updatedUsersList);
+    saveUsersToLocalStorage(updatedUsersList);
+    toast({ title: "Usuário Criado", description: `O usuário ${name} foi criado com sucesso.` });
+    return newUser;
+  };
+
+  const toggleUserSuspension = async (targetUserId: string): Promise<boolean> => {
+    if (!user?.isAdmin) {
+      toast({ title: "Acesso Negado", description: "Apenas administradores podem suspender usuários.", variant: "destructive" });
+      return false;
+    }
+    if (user.id === targetUserId) {
+      toast({ title: "Ação Inválida", description: "Você não pode suspender sua própria conta.", variant: "destructive"});
+      return false;
+    }
+
+    let userFound = false;
+    let newSuspensionState = false;
+    const updatedUsersList = users.map(u => {
+      if (u.id === targetUserId) {
+        userFound = true;
+        newSuspensionState = !u.isSuspended;
+        return { ...u, isSuspended: newSuspensionState };
+      }
+      return u;
+    });
+
+    if (userFound) {
+      setUsers(updatedUsersList);
+      saveUsersToLocalStorage(updatedUsersList);
+      toast({ title: "Status do Usuário Alterado", description: `Usuário ${newSuspensionState ? 'suspenso' : 'reativado'}.` });
+      return true;
+    } else {
+      toast({ title: "Erro", description: "Usuário não encontrado.", variant: "destructive" });
+      return false;
+    }
+  };
+
+  const adminDeleteUser = async (targetUserId: string): Promise<boolean> => {
+    if (!user?.isAdmin) {
+      toast({ title: "Acesso Negado", description: "Apenas administradores podem excluir usuários.", variant: "destructive" });
+      return false;
+    }
+    if (user.id === targetUserId) {
+      toast({ title: "Ação Inválida", description: "Você não pode excluir sua própria conta.", variant: "destructive"});
+      return false;
+    }
+
+    const targetUser = users.find(u => u.id === targetUserId);
+    if (targetUser && targetUser.email === ADMIN_EMAIL_ADDRESS) {
+        toast({ title: "Ação Inválida", description: "A conta de administrador principal não pode ser excluída.", variant: "destructive"});
+        return false;
+    }
+    
+    const updatedUsersList = users.filter(u => u.id !== targetUserId);
+    if (updatedUsersList.length < users.length) {
+      setUsers(updatedUsersList);
+      saveUsersToLocalStorage(updatedUsersList);
+      toast({ title: "Usuário Excluído", description: "O usuário foi excluído com sucesso." });
+      return true;
+    } else {
+      toast({ title: "Erro", description: "Usuário não encontrado.", variant: "destructive" });
+      return false;
+    }
+  };
 
   return (
-    <AuthContext.Provider value={{ user, users, login, logout, loading, updateUser, resetPassword }}>
+    <AuthContext.Provider value={{ user, users, login, logout, loading, updateUser, resetPassword, adminResetUserPassword, adminCreateUser, toggleUserSuspension, adminDeleteUser }}>
       {children}
     </AuthContext.Provider>
   );
@@ -173,3 +312,4 @@ export const useAuth = () => {
   }
   return context;
 };
+
