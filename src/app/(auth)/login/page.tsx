@@ -20,7 +20,7 @@ const formSchema = z.object({
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const router = useRouter(); // Embora o AuthContext agora lide com o redirect
+  const router = useRouter(); 
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -33,10 +33,7 @@ export default function LoginPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    // Simulação de chamada de API é menos relevante aqui, pois a lógica é local
-    // await new Promise(resolve => setTimeout(resolve, 500)); // Pequeno delay para feedback visual
     login(values.email, values.password); 
-    // A função login no AuthContext agora lida com o redirecionamento ou exibe erro.
     setIsLoading(false);
   }
 
@@ -47,7 +44,7 @@ export default function LoginPage() {
         <CardDescription>Insira suas credenciais para acessar sua conta.</CardDescription>
       </CardHeader>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FormField
             control={form.control}
             name="email"
@@ -74,6 +71,11 @@ export default function LoginPage() {
               </FormItem>
             )}
           />
+          <div className="text-right">
+            <Button variant="link" asChild className="p-0 text-sm h-auto">
+              <Link href="/forgot-password">Esqueceu a senha?</Link>
+            </Button>
+          </div>
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? "Entrando..." : "Entrar"}
           </Button>

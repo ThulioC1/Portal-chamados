@@ -4,15 +4,16 @@
 import type { User } from '@/types';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useToast } from '@/hooks/use-toast'; // Importar useToast
+import { useToast } from '@/hooks/use-toast'; 
 
 interface AuthContextType {
   user: User | null;
   users: User[]; 
-  login: (email: string, passwordAttempt: string, nameForSignup?: string) => void; // Modificada
+  login: (email: string, passwordAttempt: string, nameForSignup?: string) => void;
   logout: () => void;
   loading: boolean;
   updateUser: (updatedUser: User) => void; 
+  resetPassword: (email: string, newPassword: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -30,7 +31,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [users, setUsers] = useState<User[]>(MOCK_USERS_INITIAL); 
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const { toast } = useToast(); // Inicializar useToast
+  const { toast } = useToast(); 
 
   useEffect(() => {
     const storedUser = localStorage.getItem('amlmfUser');
@@ -42,7 +43,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       currentUsers = currentUsers.map(u => ({ 
         ...u, 
         isAdmin: u.email === ADMIN_EMAIL_ADDRESS,
-        // Garantir que os usuários mock tenham senhas se não estiverem no localStorage ainda
         password: u.password || MOCK_USERS_INITIAL.find(mu => mu.id === u.id)?.password 
       }));
       setUsers(currentUsers);
@@ -62,9 +62,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = (email: string, passwordAttempt: string, nameForSignup?: string) => {
     let foundUser = users.find(u => u.email === email);
     
-    if (foundUser) { // Tentativa de Login
+    if (foundUser) { 
       if (foundUser.password === passwordAttempt) {
-        foundUser.isAdmin = foundUser.email === ADMIN_EMAIL_ADDRESS; // Reconfirmar status de admin
+        foundUser.isAdmin = foundUser.email === ADMIN_EMAIL_ADDRESS; 
         setUser(foundUser);
         localStorage.setItem('amlmfUser', JSON.stringify(foundUser));
         if (foundUser.isAdmin) {
@@ -79,12 +79,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           variant: "destructive",
         });
       }
-    } else if (nameForSignup) { // Tentativa de Cadastro (usuário não encontrado)
+    } else if (nameForSignup) { 
       const newUser: User = { 
-        id: `user-${Date.now()}`, // ID único para novo usuário
+        id: `user-${Date.now()}`, 
         email, 
         name: nameForSignup, 
-        password: passwordAttempt, // Senha fornecida no cadastro
+        password: passwordAttempt, 
         isAdmin: email === ADMIN_EMAIL_ADDRESS,
         isSuspended: false 
       };
@@ -94,12 +94,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       
       setUser(newUser);
       localStorage.setItem('amlmfUser', JSON.stringify(newUser));
-      if (newUser.isAdmin) { // Improvável no cadastro, mas por consistência
+      if (newUser.isAdmin) { 
         router.push('/admin/dashboard');
       } else {
         router.push('/dashboard');
       }
-    } else { // Tentativa de login com email não cadastrado
+    } else { 
         toast({
           title: "Falha no Login",
           description: "Usuário não encontrado. Verifique o e-mail ou cadastre-se.",
@@ -130,9 +130,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const resetPassword = async (email: string, newPassword: string): Promise<boolean> => {
+    let userFound = false;
+    setUsers(prevUsers => {
+      const updated = prevUsers.map(u => {
+        if (u.email === email) {
+          userFound = true;
+          // Garante que o objeto retornado inclua o campo password.
+          const userWithPassword = { ...u, password: newPassword };
+          return userWithPassword;
+        }
+        return u;
+      });
+      if (userFound) {
+        localStorage.setItem('amlmfAllUsers', JSON.stringify(updated));
+      }
+      return updated;
+    });
+
+    // Se o usuário que está redefinindo a senha for o mesmo logado, atualiza a sessão.
+    // Isso é mais para consistência em um cenário de teste.
+    if (user && user.email === email && userFound) {
+        const updatedCurrentUser = { ...user, password: newPassword };
+        setUser(updatedCurrentUser);
+        localStorage.setItem('amlmfUser', JSON.stringify(updatedCurrentUser));
+    }
+    return userFound;
+  };
+
 
   return (
-    <AuthContext.Provider value={{ user, users, login, logout, loading, updateUser }}>
+    <AuthContext.Provider value={{ user, users, login, logout, loading, updateUser, resetPassword }}>
       {children}
     </AuthContext.Provider>
   );
