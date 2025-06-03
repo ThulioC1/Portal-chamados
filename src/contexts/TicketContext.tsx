@@ -4,6 +4,7 @@
 import type { Ticket, TicketStatus, TicketUpdate, TicketAttachment, TicketPriority, User } from '@/types';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useAuth } from './AuthContext';
+import { initialTicketsData } from '@/lib/mock-data';
 
 interface TicketContextType {
   tickets: Ticket[];
@@ -20,66 +21,37 @@ const TicketContext = createContext<TicketContextType | undefined>(undefined);
 
 const ADMIN_EMAIL = "ti@andrademarinholmf.com.br"; 
 
-let ticketCounter = 1;
+let ticketCounter = 1; // Initialized properly in useEffect
 const generateTicketNumber = () => `AMLMF-${String(ticketCounter++).padStart(5, '0')}`;
 
-const initialTickets: Ticket[] = [
-  {
-    id: '1',
-    ticketNumber: generateTicketNumber(),
-    subject: 'Não consigo fazer login no portal',
-    reason: 'Não consigo fazer login no portal do cliente com minhas credenciais. Diz "Nome de usuário ou senha inválidos".',
-    sector: 'TI Interno',
-    company: 'Empresa X',
-    status: 'open',
-    priority: 'media',
-    userId: 'user1',
-    userName: 'Demo User',
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), 
-    updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    updates: [
-      { id: 'u1-1', userId: 'user1', userName: 'Demo User', message: 'Problema enviado.', createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() }
-    ],
-  },
-  {
-    id: '2',
-    ticketNumber: generateTicketNumber(),
-    subject: 'Dúvida sobre fatura #INV00234',
-    reason: 'Tenho uma pergunta sobre um item na minha última fatura. Por favor, esclareça a cobrança de "Plano de Suporte Estendido".',
-    sector: 'Financeiro',
-    company: 'Empresa Y',
-    status: 'awaiting_response',
-    priority: 'baixa',
-    userId: 'user1',
-    userName: 'Demo User',
-    createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-    updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-    updates: [
-      { id: 'u2-1', userId: 'user1', userName: 'Demo User', message: 'Dúvida sobre cobrança.', createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() },
-      { id: 'u2-2', userId: 'admin1', userName: 'Admin AMLMF', message: 'Estamos analisando sua dúvida e retornaremos em breve.', createdAt: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString() }
-    ],
-  },
-];
-
-
 export const TicketProvider = ({ children }: { children: ReactNode }) => {
-  const { user, users: allUsers } = useAuth(); // Obter todos os usuários do AuthContext
+  const { user, users: allUsers } = useAuth(); 
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const storedTickets = localStorage.getItem('amlmfHelpdeskTickets');
     if (storedTickets) {
-      const parsedTickets = JSON.parse(storedTickets);
+      const parsedTickets = JSON.parse(storedTickets) as Ticket[];
       setTickets(parsedTickets);
       const maxNum = parsedTickets.reduce((max: number, t: Ticket) => {
-        const num = parseInt(t.ticketNumber.replace('AMLMF-', ''), 10);
-        return num > max ? num : max;
+        const numStr = t.ticketNumber.replace('AMLMF-', '');
+        const num = parseInt(numStr, 10);
+        return !isNaN(num) && num > max ? num : max;
       }, 0);
       ticketCounter = maxNum + 1;
     } else {
-      setTickets(initialTickets); 
-      localStorage.setItem('amlmfHelpdeskTickets', JSON.stringify(initialTickets));
+      setTickets(initialTicketsData); 
+      localStorage.setItem('amlmfHelpdeskTickets', JSON.stringify(initialTicketsData));
+      let maxMockNum = 0;
+      initialTicketsData.forEach(t => {
+        const numStr = t.ticketNumber.replace('AMLMF-', '');
+        const num = parseInt(numStr, 10);
+        if (!isNaN(num) && num > maxMockNum) {
+            maxMockNum = num;
+        }
+      });
+      ticketCounter = maxMockNum + 1;
     }
     setLoading(false);
   }, []);
@@ -121,7 +93,7 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
       sector,
       company,
       status: 'open',
-      priority: 'media', // Prioridade padrão
+      priority: 'media', 
       userId: user.id,
       userName: user.name, 
       createdAt: new Date().toISOString(),
@@ -198,13 +170,13 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         console.log(`  Ticket #${updatedTicket.ticketNumber} "${updatedTicket.subject}" foi atualizado por ${user.name}.`);
         console.log(`  Nova mensagem: ${message.substring(0,50)}...`);
         
-        if (originalTicket.userId !== user.id) { // Notifica criador se não foi ele que atualizou
+        if (originalTicket.userId !== user.id) { 
             console.log(`  Para Criador (${ticketCreatorEmail}): Nova atualização no ticket #${updatedTicket.ticketNumber}.`);
         }
-        if (!user.isAdmin) { // Notifica admin se a atualização não for do admin
+        if (!user.isAdmin) { 
              console.log(`  Para Admin (${ADMIN_EMAIL}): Nova atualização no ticket #${updatedTicket.ticketNumber} por ${user.name}.`);
         }
-        // Notifica o delegado se houver um e a atualização não for dele
+        
         if (updatedTicket.assignedToUserId && updatedTicket.assignedToUserId !== user.id) {
             const assignee = allUsers.find(u => u.id === updatedTicket.assignedToUserId);
             if (assignee) {
@@ -219,8 +191,7 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
     if (!user ) {
         throw new Error("User not authenticated");
     }
-    // Permite que o admin ou o criador do ticket altere o status sob certas condições.
-    // O criador só pode mover para resolvido/fechado ou de volta para aberto/aguardando_resposta se for seu.
+    
     let canUpdate = false;
     const ticketToUpdate = tickets.find(t => t.id === ticketId);
 
@@ -228,11 +199,11 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         if(user.isAdmin){
             canUpdate = true;
         } else if(ticketToUpdate.userId === user.id){
-            // Usuário pode reabrir seu ticket ou movê-lo para resolvido/fechado.
+            
             if ( (ticketToUpdate.status === 'awaiting_response' && (status === 'open' || status === 'resolved' || status === 'closed')) ||
                  (ticketToUpdate.status === 'open' && (status === 'resolved' || status === 'closed')) ||
-                 (ticketToUpdate.status === 'resolved' && (status === 'open' || status === 'closed')) || // pode reabrir ou fechar
-                 (ticketToUpdate.status === 'closed' && status === 'open') // pode reabrir
+                 (ticketToUpdate.status === 'resolved' && (status === 'open' || status === 'closed')) || 
+                 (ticketToUpdate.status === 'closed' && status === 'open') 
             ){
                 canUpdate = true;
             }
@@ -271,17 +242,17 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         console.log(`  Ticket #${updatedTicketOuter.ticketNumber} "${updatedTicketOuter.subject}"`);
         console.log(`  Status alterado de "${originalStatus}" para "${status}" por ${user?.name}.`);
         
-        // Notifica criador se não foi ele que alterou
+        
         if (updatedTicketOuter.userId !== user.id) {
             console.log(`  Para Criador (${ticketCreatorEmail}): O status do seu ticket #${updatedTicketOuter.ticketNumber} foi alterado para "${status}".`);
         }
         
-        // Notifica admin se a mudança não for dele e o ticket não for dele
+        
         if (user?.email !== ADMIN_EMAIL && updatedTicketOuter.userId !== ADMIN_EMAIL) { 
             console.log(`  Para Admin (${ADMIN_EMAIL}): O status do ticket #${updatedTicketOuter.ticketNumber} (criado por ${ticketCreatorEmail}) foi alterado para "${status}" por ${user?.name}.`);
         }
 
-        // Notifica o delegado se houver um e a alteração não for dele
+        
         if (updatedTicketOuter.assignedToUserId && updatedTicketOuter.assignedToUserId !== user.id) {
             const assignee = allUsers.find(u => u.id === updatedTicketOuter.assignedToUserId);
             if (assignee) {
@@ -321,10 +292,10 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
         console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Prioridade do Ticket Alterada`, "color: orange; font-weight: bold;", "color: inherit;");
         console.log(`  Ticket #${updatedTicketOuter.ticketNumber} prioridade alterada de "${originalPriority}" para "${priority}" por ${user.name}.`);
         
-        // Notificar criador do ticket sobre a mudança de prioridade
+        
         console.log(`  Para Criador (${ticketCreatorEmail}): A prioridade do seu ticket #${updatedTicketOuter.ticketNumber} foi alterada para "${priority}".`);
 
-        // Notificar o delegado se houver um
+        
         if (updatedTicketOuter.assignedToUserId) {
             const assignee = allUsers.find(u => u.id === updatedTicketOuter.assignedToUserId);
             if (assignee) {
@@ -360,22 +331,22 @@ export const TicketProvider = ({ children }: { children: ReactNode }) => {
 
       console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Ticket Delegado/Reatribuído`, "color: purple; font-weight: bold;", "color: inherit;");
       
-      if (assignedToUserId && assignedToUserName) { // Se foi atribuído a alguém
+      if (assignedToUserId && assignedToUserName) { 
         const assignee = allUsers.find(u => u.id === assignedToUserId);
         console.log(`  Ticket #${updatedTicketOuter.ticketNumber} delegado para "${assignedToUserName}" por ${user.name}.`);
         if (assignee) {
              console.log(`  Para Novo Delegado (${assignee.email}): Você foi atribuído ao ticket #${updatedTicketOuter.ticketNumber}.`);
         }
-        // Notificar criador do ticket sobre a nova delegação
+        
         console.log(`  Para Criador (${ticketCreatorEmail}): Seu ticket #${updatedTicketOuter.ticketNumber} foi delegado para ${assignedToUserName}.`);
 
-      } else { // Se a delegação foi removida
+      } else { 
         console.log(`  Ticket #${updatedTicketOuter.ticketNumber} teve sua delegação removida por ${user.name}.`);
-        // Notificar criador do ticket sobre a remoção da delegação
+        
         console.log(`  Para Criador (${ticketCreatorEmail}): A delegação do seu ticket #${updatedTicketOuter.ticketNumber} foi removida.`);
       }
 
-      // Se havia um delegado anterior diferente do novo (ou se o novo é ninguém), notificar o anterior.
+      
       if (previousAssigneeId && previousAssigneeId !== assignedToUserId) {
         const prevAssignee = allUsers.find(u => u.id === previousAssigneeId);
         if (prevAssignee) {
@@ -400,6 +371,3 @@ export const useTickets = () => {
   }
   return context;
 };
-
-
-    
