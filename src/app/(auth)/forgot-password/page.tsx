@@ -35,26 +35,26 @@ export default function ForgotPasswordPage() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     
-    // Simulação: Verificar se o e-mail existe
     const emailExists = users.some(user => user.email === values.email);
 
     if (emailExists) {
       // Em um app real, aqui você enviaria um e-mail com um link de reset.
-      // Para este protótipo, redirecionamos diretamente.
+      console.log(`%c[SIMULAÇÃO DE E-MAIL]%c Instruções de Redefinição de Senha`, "color: green; font-weight: bold;", "color: inherit;");
+      console.log(`  Para: ${values.email}`);
+      console.log(`  Assunto: Redefina sua senha na Central de Ajuda AMLMF`);
+      console.log(`  Corpo: Para redefinir sua senha, clique no link (simulado): ${window.location.origin}/reset-password?email=${encodeURIComponent(values.email)}&token=SIMULATED_TOKEN`);
+      
       toast({
         title: "E-mail Encontrado (Simulação)",
         description: "Redirecionando para a página de redefinição de senha.",
       });
       router.push(`/reset-password?email=${encodeURIComponent(values.email)}`);
     } else {
-      // Mensagem genérica para não confirmar/negar a existência de e-mails
       toast({
         title: "Instruções (Simuladas) Enviadas",
-        description: "Se um conta com este e-mail existir, instruções para redefinir a senha foram (simuladamente) enviadas.",
+        description: "Se uma conta com este e-mail existir, instruções para redefinir a senha foram (simuladamente) enviadas.",
         duration: 5000,
       });
-      // Mesmo se não encontrado, podemos limpar o form ou manter para não vazar informação.
-      // Neste protótipo, vamos apenas parar o loading.
     }
     setIsLoading(false);
   }
