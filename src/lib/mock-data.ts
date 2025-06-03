@@ -41,4 +41,34 @@ export const initialTicketsData: Ticket[] = [
       { id: 'u2-2', userId: 'admin1', userName: 'Admin AMLMF', message: 'Estamos analisando sua dúvida e retornaremos em breve.', createdAt: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString() }
     ],
   },
+  {
+    id: 'ad9079e3-c129-4c0d-9f28-6fb2f82d7988',
+    ticketNumber: generateMockTicketNumber(), // This will become AMLMF-00003
+    subject: 'Erro Inesperado no Sistema de Faturamento',
+    reason: 'Ao tentar gerar um relatório de faturamento consolidado, o sistema apresentou um erro crítico e fechou. Detalhes do erro: "NullPointerException at com.example.BillingModule.generateReport". Isso está impedindo o fechamento mensal.',
+    sector: 'Financeiro',
+    company: 'Consultoria Global',
+    status: 'open',
+    priority: 'alta',
+    userId: 'user2', // Or any appropriate existing or new mock user ID
+    userName: 'Test User', // Ensure this matches a user or is a generic name
+    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+    updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+    updates: [
+      {
+        id: 'u3-1',
+        userId: 'user2',
+        userName: 'Test User',
+        message: 'Relatando erro crítico no sistema de faturamento.',
+        createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+      },
+      {
+        id: 'u3-2',
+        userId: 'admin1', // Assuming admin1 is 'Admin AMLMF'
+        userName: 'Admin AMLMF',
+        message: 'Recebemos o chamado. Nossa equipe técnica já está investigando a causa raiz. Prioridade alta definida.',
+        createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+      }
+    ],
+  }
 ];
