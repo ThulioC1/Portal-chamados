@@ -3,8 +3,9 @@ export interface User {
   id: string;
   email: string;
   name: string;
-  isAdmin?: boolean; // Adicionado para identificar administradores
-  isSuspended?: boolean; // Adicionado para futura funcionalidade de suspensão
+  password?: string; // Adicionado campo de senha
+  isAdmin?: boolean; 
+  isSuspended?: boolean; 
 }
 
 export interface TicketAttachment {
@@ -25,7 +26,7 @@ export interface TicketUpdate {
 }
 
 export type TicketStatus = 'open' | 'awaiting_response' | 'resolved' | 'closed';
-export type TicketPriority = 'baixa' | 'media' | 'alta' | 'urgente'; // Adicionado tipo para prioridade
+export type TicketPriority = 'baixa' | 'media' | 'alta' | 'urgente'; 
 
 export interface Ticket {
   id: string;
@@ -35,11 +36,11 @@ export interface Ticket {
   sector: string;
   company: string;
   status: TicketStatus;
-  priority: TicketPriority; // Adicionado campo de prioridade
-  userId: string; // ID do usuário que criou o ticket
+  priority: TicketPriority; 
+  userId: string; 
   userName: string; 
-  assignedToUserId?: string; // ID do usuário para quem o ticket foi delegado
-  assignedToUserName?: string; // Nome do usuário para quem o ticket foi delegado
+  assignedToUserId?: string; 
+  assignedToUserName?: string; 
   createdAt: string; 
   updatedAt: string; 
   updates: TicketUpdate[];

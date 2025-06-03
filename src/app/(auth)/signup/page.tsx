@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/contexts/AuthContext"; // Using login as a mock signup
+import { useAuth } from "@/contexts/AuthContext";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,8 +20,8 @@ const formSchema = z.object({
 });
 
 export default function SignupPage() {
-  const { login } = useAuth(); // Using login for mock signup, it will create a user if not exists
-  const router = useRouter();
+  const { login } = useAuth(); // A função login agora lida com cadastro
+  const router = useRouter(); // Embora o AuthContext agora lide com o redirect
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -35,12 +35,9 @@ export default function SignupPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    // Simulate API call for signup
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    // In a real app, you'd have a signup(values.name, values.email, values.password) function
-    // For mock, we'll just "log in" the new user. The AuthContext's login function handles new user creation.
-    login(values.email); 
-    // router.push("/dashboard"); // AuthContext handles redirection
+    // await new Promise(resolve => setTimeout(resolve, 500)); // Pequeno delay para feedback visual
+    login(values.email, values.password, values.name); 
+    // A função login no AuthContext agora lida com o redirecionamento ou exibe erro.
     setIsLoading(false);
   }
 

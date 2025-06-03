@@ -20,7 +20,7 @@ const formSchema = z.object({
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const router = useRouter();
+  const router = useRouter(); // Embora o AuthContext agora lide com o redirect
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -33,10 +33,10 @@ export default function LoginPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    login(values.email); // Password not used in mock login
-    // router.push("/dashboard"); // AuthContext handles redirection
+    // Simulação de chamada de API é menos relevante aqui, pois a lógica é local
+    // await new Promise(resolve => setTimeout(resolve, 500)); // Pequeno delay para feedback visual
+    login(values.email, values.password); 
+    // A função login no AuthContext agora lida com o redirecionamento ou exibe erro.
     setIsLoading(false);
   }
 
