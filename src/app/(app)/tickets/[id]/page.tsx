@@ -1,3 +1,4 @@
+
 // This file is now a Server Component
 
 import TicketDetailClientPage from './ticket-detail-client-page';
