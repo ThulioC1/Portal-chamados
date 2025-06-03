@@ -4,10 +4,10 @@
 import { Resend } from 'resend';
 import type { CreateEmailResponse } from 'resend/build/src/emails/interfaces';
 
-const resendApiKey = process.env.RESEND_API_KEY;
-const fromEmail = process.env.NEXT_PUBLIC_FROM_EMAIL || 'onboarding@resend.dev'; // Default for testing, user should override
+const fromEmail = process.env.NEXT_PUBLIC_FROM_EMAIL || 'onboarding@resend.dev';
 
-if (!resendApiKey) {
+// This warning is fine at module level for developer guidance
+if (!process.env.RESEND_API_KEY) {
   console.warn(
     "RESEND_API_KEY is not set. Email sending will be simulated in the console. " +
     "Please set RESEND_API_KEY in your .env.local file for actual email delivery."
@@ -20,9 +20,6 @@ if (fromEmail === 'onboarding@resend.dev' && !process.env.NEXT_PUBLIC_FROM_EMAIL
     );
 }
 
-
-const resend = new Resend(resendApiKey);
-
 interface SendEmailParams {
   to: string | string[];
   subject: string;
@@ -30,18 +27,22 @@ interface SendEmailParams {
 }
 
 export async function sendEmailAction({ to, subject, html }: SendEmailParams): Promise<{ success: boolean; message: string; data?: CreateEmailResponse['data'], error?: any }> {
-  if (!resendApiKey) {
+  const resendApiKeyFromEnv = process.env.RESEND_API_KEY; // Fetch the API key inside the action
+
+  if (!resendApiKeyFromEnv) {
     console.log(`--- SIMULATED EMAIL (Resend API Key Missing) ---`);
     console.log(`To: ${Array.isArray(to) ? to.join(', ') : to}`);
     console.log(`From: ${fromEmail}`);
     console.log(`Subject: ${subject}`);
-    console.log(`HTML Body:\n${html.substring(0, 500)}${html.length > 500 ? '...' : ''}`); // Log a snippet
+    console.log(`HTML Body:\n${html.substring(0, 500)}${html.length > 500 ? '...' : ''}`);
     console.log(`---------------------------------------------`);
     return { success: true, message: 'Resend API key not configured. Email simulated in console.' };
   }
 
+  // API key IS present, proceed with actual sending
   try {
-    const { data, error } = await resend.emails.send({
+    const resendClient = new Resend(resendApiKeyFromEnv); // Instantiate Resend here, only if key is present
+    const { data, error } = await resendClient.emails.send({
       from: fromEmail,
       to: to,
       subject: subject,
