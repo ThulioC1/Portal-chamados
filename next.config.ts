@@ -2,7 +2,7 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
-  output: 'export', // Adicionado para forçar exportação estática
+  // output: 'export', // Removido para habilitar SSR/ISR/funcionalidades de backend
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
     ],
-    unoptimized: true, // Necessário para next export com next/image
+    // unoptimized: true, // Removido para reabilitar otimização de imagem padrão do Next.js
   },
 };
 

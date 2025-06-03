@@ -9,6 +9,8 @@ import { useTickets } from '@/contexts/TicketContext';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, useParams } from 'next/navigation';
+// A importação de initialTicketsData para fallback não é tão crítica sem exportação estrita,
+// mas pode ser mantida se houver um estado de carregamento inicial do contexto.
 import { initialTicketsData } from '@/lib/mock-data';
 
 export default function TicketDetailClientPage() {
@@ -16,18 +18,16 @@ export default function TicketDetailClientPage() {
   const ticketId = params.id as string;
   const { getTicketById, loading } = useTickets();
 
-  // Attempt to get ticket from context first (covers dynamically created tickets)
+  // Tenta obter o ticket do contexto primeiro
   let ticket = getTicketById(ticketId);
 
-  // If not found in context (e.g., during static build or if context hasn't loaded yet),
-  // and it's one of the initial tickets, use data from initialTicketsData.
-  // This helps ensure the page can be statically generated for initial mock data.
+  // Se não encontrado no contexto e for um dos tickets iniciais (útil durante o carregamento inicial do contexto)
   if (!ticket && initialTicketsData.find(t => t.id === ticketId)) {
      ticket = initialTicketsData.find(t => t.id === ticketId);
   }
 
 
-  if (loading && !ticket) { // Show loading skeleton only if ticket is not yet available from any source
+  if (loading && !ticket) { 
     return (
       <div>
         <PageHeader title="Carregando Chamado..." />
@@ -37,7 +37,6 @@ export default function TicketDetailClientPage() {
   }
 
   if (!ticket) {
-    // If still no ticket after loading and checking initial data, then it's a true notFound
     notFound();
   }
   

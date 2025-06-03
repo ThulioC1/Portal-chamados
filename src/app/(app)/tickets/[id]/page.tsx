@@ -1,23 +1,22 @@
-
-// This file is now a Server Component
+// This file can now be simpler as generateStaticParams is not strictly required for SSR/dynamic rendering.
+// It will act as a Server Component by default and render the Client Component.
 
 import TicketDetailClientPage from './ticket-detail-client-page';
-import { initialTicketsData } from '@/lib/mock-data';
+// A importação de initialTicketsData não é mais necessária aqui para generateStaticParams
+// import { initialTicketsData } from '@/lib/mock-data';
 
-// Required for `output: 'export'` with dynamic routes
-export async function generateStaticParams() {
-  // Pre-render paths for initial mock tickets
-  // Tickets created client-side will still work via client-side routing
-  return initialTicketsData.map(ticket => ({
-    id: ticket.id,
-  }));
-}
+// generateStaticParams não é mais necessário se não estivermos fazendo uma exportação estrita
+// export async function generateStaticParams() {
+// return initialTicketsData.map(ticket => ({
+// id: ticket.id,
+//   }));
+// }
 
-// The page component itself in App Router for dynamic routes receives params as props.
-// We don't strictly need to pass params.id to TicketDetailClientPage
-// as it uses useParams() internally, which will work for statically exported pages.
-export default function TicketDetailPage() {
-  // This Server Component simply renders the Client Component.
-  // The client component will use `useParams` to get the `id`.
+// A página recebe `params` como props no App Router para rotas dinâmicas.
+export default function TicketDetailPage({ params }: { params: { id: string } }) {
+  // O TicketDetailClientPage usará useParams() internamente,
+  // mas passar params explicitamente também é uma opção.
+  // No entanto, para manter a simplicidade e consistência com o uso de useParams
+  // no TicketDetailClientPage, podemos apenas renderizá-lo.
   return <TicketDetailClientPage />;
 }
