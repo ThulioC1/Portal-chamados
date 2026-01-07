@@ -29,7 +29,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
 const MOCK_USERS_INITIAL: User[] = [
   { id: 'user1', email: 'user@example.com', name: 'Demo User', password: 'passwordUser', isAdmin: false, isSuspended: false },
   { id: 'user2', email: 'test@example.com', name: 'Test User', password: 'passwordTest', isAdmin: false, isSuspended: false },
-  { id: 'admin1', email: ADMIN_EMAIL_ADDRESS, name: 'Admin AMLMF', password: 'passwordAdmin', isAdmin: true, isSuspended: false },
+  { id: 'admin1', email: ADMIN_EMAIL_ADDRESS, name: 'Admin AMLMF', password: 'NovaSenhaAdmin123', isAdmin: true, isSuspended: false },
 ];
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {

@@ -16,7 +16,7 @@ if (!process.env.RESEND_API_KEY) {
 if (fromEmail === 'onboarding@resend.dev' && !process.env.NEXT_PUBLIC_FROM_EMAIL) {
     console.warn(
         "NEXT_PUBLIC_FROM_EMAIL is not set and is defaulting to 'onboarding@resend.dev'. " +
-        "For best results and deliverability, please set NEXT_PUBLIC_FROM_EMAIL to your verified sender email in .env.local."
+        "For best results and deliverability, please set  to your verified sender email in .env.local."
     );
 }
 
