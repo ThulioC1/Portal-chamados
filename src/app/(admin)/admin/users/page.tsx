@@ -44,7 +44,7 @@ export default function AdminUsersPage() {
       return;
     }
     const userToDelete = users.find(u => u.id === userId);
-    if (userToDelete?.email === "ti@andrademarinholmf.com.br") {
+    if (userToDelete?.email === "thuliocosta8@gmail.com") {
         toast({ title: "Ação Inválida", description: "A conta de administrador principal não pode ser excluída.", variant: "destructive"});
         return;
     }
@@ -109,7 +109,7 @@ export default function AdminUsersPage() {
                     
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="outline" size="sm" title={user.isSuspended ? "Reativar Usuário" : "Suspender Usuário"} disabled={currentUser?.id === user.id || user.email === "ti@andrademarinholmf.com.br" && user.isSuspended}>
+                        <Button variant="outline" size="sm" title={user.isSuspended ? "Reativar Usuário" : "Suspender Usuário"} disabled={currentUser?.id === user.id || user.email === "thuliocosta8@gmail.com" && user.isSuspended}>
                           {user.isSuspended ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <Slash className="h-4 w-4 text-orange-500" />}
                         </Button>
                       </AlertDialogTrigger>
@@ -135,7 +135,7 @@ export default function AdminUsersPage() {
 
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm" title="Excluir Usuário" disabled={currentUser?.id === user.id || user.email === "ti@andrademarinholmf.com.br"}>
+                        <Button variant="destructive" size="sm" title="Excluir Usuário" disabled={currentUser?.id === user.id || user.email === "thuliocosta8@gmail.com"}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </AlertDialogTrigger>

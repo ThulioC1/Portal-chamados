@@ -51,7 +51,7 @@ export default function ProfilePage() {
     // Simular chamada de API
     await new Promise(resolve => setTimeout(resolve, 1000));
 
-    const isAdminChangingOwnEmail = user.isAdmin && user.email !== values.email && user.email === "ti@andrademarinholmf.com.br";
+    const isAdminChangingOwnEmail = user.isAdmin && user.email !== values.email && user.email === "thuliocosta8@gmail.com";
     
     try {
       updateUser({
@@ -110,7 +110,7 @@ export default function ProfilePage() {
     );
   }
 
-  const isCurrentAdmin = user?.isAdmin && user.email === "ti@andrademarinholmf.com.br";
+  const isCurrentAdmin = user?.isAdmin && user.email === "thuliocosta8@gmail.com";
 
   return (
     <div>

@@ -23,13 +23,14 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const ADMIN_EMAIL_ADDRESS = "ti@andrademarinholmf.com.br";
+const ADMIN_EMAIL_ADDRESS = "thuliocosta8@gmail.com";
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
 
 const MOCK_USERS_INITIAL: User[] = [
   { id: 'user1', email: 'user@example.com', name: 'Demo User', password: 'passwordUser', isAdmin: false, isSuspended: false },
   { id: 'user2', email: 'test@example.com', name: 'Test User', password: 'passwordTest', isAdmin: false, isSuspended: false },
-  { id: 'admin1', email: ADMIN_EMAIL_ADDRESS, name: 'Admin AMLMF', password: 'NovaSenhaAdmin123', isAdmin: true, isSuspended: false },
+  { id: 'admin_old', email: 'ti@andrademarinholmf.com.br', name: 'Admin Antigo', password: 'passwordAdminOld', isAdmin: false, isSuspended: false },
+  { id: 'admin1', email: ADMIN_EMAIL_ADDRESS, name: 'Thulio Costa', password: 'NovaSenhaAdmin123', isAdmin: true, isSuspended: false },
 ];
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -56,6 +57,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             isSuspended: u.isSuspended === undefined ? false : u.isSuspended,
           };
         });
+        // Ensure admin user exists and is admin
+        if (!currentUsers.some(u => u.email === ADMIN_EMAIL_ADDRESS)) {
+            const adminUser = MOCK_USERS_INITIAL.find(u => u.email === ADMIN_EMAIL_ADDRESS)!;
+            currentUsers.push(adminUser);
+        } else {
+            currentUsers = currentUsers.map(u => u.email === ADMIN_EMAIL_ADDRESS ? {...u, isAdmin: true} : u);
+        }
+
       } catch (e) {
         console.error("Failed to parse users from localStorage", e);
         currentUsers = MOCK_USERS_INITIAL; 
