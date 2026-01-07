@@ -24,13 +24,14 @@ const formSchema = z.object({
 });
 
 export default function ResetPasswordForm() {
-  const { resetPassword, users } = useAuth();
+  const { resetPassword } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email");
+  const token = searchParams.get("token");
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [isValidToken, setIsValidToken] = useState(false); // Simula validação de token/email
+  const [isInvalidLink, setIsInvalidLink] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,37 +42,22 @@ export default function ResetPasswordForm() {
   });
   
   useEffect(() => {
-    if (email) {
-      const emailExists = users.some(user => user.email === email);
-      setIsValidToken(emailExists); // Simples verificação se o e-mail existe na lista de usuários
-      if (!emailExists) {
-        toast({
-          title: "Link Inválido ou Expirado",
-          description: "O link para redefinição de senha é inválido ou o e-mail não foi encontrado.",
-          variant: "destructive",
-        });
-      }
-    } else {
-      setIsValidToken(false);
-      toast({
-        title: "Link Inválido",
-        description: "Nenhum e-mail fornecido para redefinição.",
-        variant: "destructive",
-      });
+    if (!email || !token) {
+      setIsInvalidLink(true);
     }
-  }, [email, users, toast]);
+  }, [email, token]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!email || !isValidToken) {
+    if (!email || !token) {
       toast({
-        title: "Erro",
-        description: "Não é possível redefinir a senha. Link inválido ou e-mail não encontrado.",
+        title: "Link Inválido",
+        description: "Não foi possível processar sua solicitação.",
         variant: "destructive",
       });
       return;
     }
     setIsLoading(true);
-    const success = await resetPassword(email, values.newPassword);
+    const success = await resetPassword(email, token, values.newPassword);
     setIsLoading(false);
 
     if (success) {
@@ -82,14 +68,15 @@ export default function ResetPasswordForm() {
       router.push("/login");
     } else {
       toast({
-        title: "Erro ao Redefinir",
-        description: "Não foi possível redefinir a senha. Tente novamente.",
+        title: "Link Inválido ou Expirado",
+        description: "Não foi possível redefinir a senha. O link pode ter expirado. Por favor, solicite um novo.",
         variant: "destructive",
       });
+      setIsInvalidLink(true);
     }
   }
 
-  if (!email || !isValidToken) {
+  if (isInvalidLink) {
     return (
       <div className="text-center">
         <AlertTriangle className="mx-auto h-12 w-12 text-destructive mb-4" />

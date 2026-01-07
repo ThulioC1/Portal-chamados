@@ -14,7 +14,8 @@ interface AuthContextType {
   logout: () => void;
   loading: boolean;
   updateUser: (updatedUser: User) => void; 
-  resetPassword: (email: string, newPassword: string) => Promise<boolean>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  resetPassword: (email: string, token: string, newPassword: string) => Promise<boolean>;
   adminResetUserPassword: (targetUserIdOrEmail: string, newPassword: string) => Promise<boolean>;
   adminCreateUser: (name: string, email: string, password: string, isAdmin: boolean) => Promise<User | null>;
   toggleUserSuspension: (targetUserId: string) => Promise<boolean>;
@@ -188,33 +189,78 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       localStorage.setItem('amlmfUser', JSON.stringify(finalUpdatedUser));
     }
   };
-
-  const resetPassword = async (email: string, newPassword: string): Promise<boolean> => {
-    let userFound = false;
-    const updatedUsersList = users.map(u => {
-      if (u.email === email) {
-        userFound = true;
-        return { ...u, password: newPassword };
-      }
-      return u;
+  
+  const requestPasswordReset = async (email: string) => {
+    const userToReset = users.find(u => u.email === email);
+    // Always show a generic message to prevent user enumeration
+    toast({
+      title: "Instruções Enviadas (ou Simuladas)",
+      description: "Se uma conta com este e-mail existir, instruções para redefinir a senha foram enviadas.",
+      duration: 7000,
     });
 
-    if (userFound) {
+    if (userToReset) {
+      const token = `token_${Date.now()}_${Math.random()}`;
+      const expires = Date.now() + 3600 * 1000; // Token expires in 1 hour
+
+      const updatedUsers = users.map(u => 
+        u.id === userToReset.id ? { ...u, resetPasswordToken: token, resetPasswordExpires: expires } : u
+      );
+      setUsers(updatedUsers);
+      saveUsersToLocalStorage(updatedUsers);
+
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
+      const resetLink = `${appUrl}/reset-password?email=${encodeURIComponent(email)}&token=${token}`;
+
+      const emailHtml = `
+        <h1>Redefinição de Senha</h1>
+        <p>Olá,</p>
+        <p>Você solicitou a redefinição da sua senha para a Central de Ajuda AMLMF.</p>
+        <p>Clique no link abaixo para criar uma nova senha. Este link é válido por 1 hora:</p>
+        <p><a href="${resetLink}">${resetLink}</a></p>
+        <p>Se você não solicitou isso, pode ignorar este e-mail.</p>
+        <p>Atenciosamente,<br/>Equipe AMLMF</p>
+      `;
+
+      await sendEmailAction({
+        to: email,
+        subject: "Instruções para Redefinição de Senha - Central de Ajuda AMLMF",
+        html: emailHtml,
+      });
+    }
+  };
+
+
+  const resetPassword = async (email: string, token: string, newPassword: string): Promise<boolean> => {
+      const userToUpdate = users.find(u => u.email === email);
+      
+      if (!userToUpdate || userToUpdate.resetPasswordToken !== token || (userToUpdate.resetPasswordExpires ?? 0) < Date.now()) {
+          return false;
+      }
+      
+      const updatedUsersList = users.map(u => {
+        if (u.id === userToUpdate.id) {
+          const { resetPasswordToken, resetPasswordExpires, ...rest } = u;
+          return { ...rest, password: newPassword };
+        }
+        return u;
+      });
+
       setUsers(updatedUsersList);
       saveUsersToLocalStorage(updatedUsersList);
+
       if (user && user.email === email) {
         const updatedCurrentUser = { ...user, password: newPassword };
         setUser(updatedCurrentUser);
         localStorage.setItem('amlmfUser', JSON.stringify(updatedCurrentUser));
       }
-       sendEmailAction({
+
+      sendEmailAction({
         to: email,
         subject: "Sua Senha foi Redefinida - Central de Ajuda AMLMF",
         html: `<h1>Senha Redefinida</h1><p>Sua senha na Central de Ajuda AMLMF foi redefinida com sucesso.</p><p>Se você não realizou esta alteração, entre em contato com o suporte imediatamente.</p><p>Atenciosamente,<br/>Equipe AMLMF</p>`,
       });
       return true;
-    }
-    return false;
   };
 
   const adminResetUserPassword = async (targetUserIdOrEmail: string, newPassword: string): Promise<boolean> => {
@@ -353,7 +399,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, users, login, logout, loading, updateUser, resetPassword, adminResetUserPassword, adminCreateUser, toggleUserSuspension, adminDeleteUser }}>
+    <AuthContext.Provider value={{ user, users, login, logout, loading, updateUser, requestPasswordReset, resetPassword, adminResetUserPassword, adminCreateUser, toggleUserSuspension, adminDeleteUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -3,9 +3,11 @@ export interface User {
   id: string;
   email: string;
   name: string;
-  password?: string; // Adicionado campo de senha
+  password?: string;
   isAdmin?: boolean; 
   isSuspended?: boolean; 
+  resetPasswordToken?: string;
+  resetPasswordExpires?: number;
 }
 
 export interface TicketAttachment {

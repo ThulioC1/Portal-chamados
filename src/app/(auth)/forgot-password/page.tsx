@@ -14,14 +14,13 @@ import * as z from "zod";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft } from "lucide-react";
-import { sendEmailAction } from "@/actions/send-email";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Endereço de e-mail inválido." }),
 });
 
 export default function ForgotPasswordPage() {
-  const { users } = useAuth(); 
+  const { requestPasswordReset } = useAuth(); 
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -35,51 +34,8 @@ export default function ForgotPasswordPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    
-    const emailExists = users.some(user => user.email === values.email);
-
-    if (emailExists) {
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
-      const resetLink = `${appUrl}/reset-password?email=${encodeURIComponent(values.email)}&token=SIMULATED_TOKEN`; // Token é simulado
-
-      const emailHtml = `
-        <h1>Redefinição de Senha</h1>
-        <p>Olá,</p>
-        <p>Você solicitou a redefinição da sua senha para a Central de Ajuda AMLMF.</p>
-        <p>Clique no link abaixo para criar uma nova senha:</p>
-        <p><a href="${resetLink}">${resetLink}</a></p>
-        <p>Se você não solicitou isso, pode ignorar este e-mail.</p>
-        <p>Atenciosamente,<br/>Equipe AMLMF</p>
-      `;
-
-      const emailResult = await sendEmailAction({
-        to: values.email,
-        subject: "Instruções para Redefinição de Senha - Central de Ajuda AMLMF",
-        html: emailHtml,
-      });
-
-      if (emailResult.success) {
-        toast({
-          title: "Instruções Enviadas (ou Simuladas)",
-          description: "Se uma conta com este e-mail existir, instruções para redefinir a senha foram enviadas.",
-          duration: 7000,
-        });
-        // router.push(`/login`); // Opcional: redirecionar para login ou mostrar mensagem de sucesso na página
-      } else {
-         toast({
-          title: "Erro ao Enviar E-mail",
-          description: emailResult.message || "Não foi possível enviar o e-mail de redefinição. Tente novamente.",
-          variant: "destructive",
-        });
-      }
-    } else {
-      // Mesmo que o e-mail não exista, mostramos uma mensagem genérica para não revelar informações.
-      toast({
-        title: "Instruções Enviadas (ou Simuladas)",
-        description: "Se uma conta com este e-mail existir, instruções para redefinir a senha foram enviadas.",
-        duration: 7000,
-      });
-    }
+    await requestPasswordReset(values.email);
+    // A mensagem de toast agora é tratada dentro de requestPasswordReset
     setIsLoading(false);
   }
 
